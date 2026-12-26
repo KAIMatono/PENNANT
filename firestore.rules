@@ -1,12 +1,18 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /saves/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
-        && request.resource.data.data is bytes
-        && request.resource.data.updatedAt is int;
+    // 只能用完整 ID 讀取，無法列出其他人的資料
+    match /players/{key} {
+      allow get: if key.size() == 64;
+      allow create: if key.size() == 64 && request.resource.data.keys().hasOnly(['createdAt']);
+
+      match /slots/{slot} {
+        allow get: if key.size() == 64;
+        allow create, update: if key.size() == 64 && slot in ['1', '2', '3', '4', '5']
+          && request.resource.data.keys().hasOnly(['data', 'team', 'year', 'day', 'updatedAt'])
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() < 900000;
+      }
     }
   }
 }
