@@ -1,126 +1,127 @@
-// Google 登入 + Firestore 雲端存檔（未設定或未登入時，遊戲照常使用本機存檔）
+// 自訂名稱 + 代碼登入，5 個雲端存檔欄位（不蒐集個資、不使用 Firebase Auth）
 import { firebaseConfig } from './firebase-config.js';
 
-const META_KEY = 'pawapuro_cloud_meta_v1';
+const SESSION = 'pawapuro_slot_user_v1';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.5/';
 const buttons = document.querySelectorAll('.account-btn');
-
-const readMeta = () => { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch { return {}; } };
-const writeMeta = m => localStorage.setItem(META_KEY, JSON.stringify(m));
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const pipe = (input, stream) => new Response(new Blob([input]).stream().pipeThrough(stream));
-const gzip = async text => new Uint8Array(await pipe(text, new CompressionStream('gzip')).arrayBuffer());
-const gunzip = bytes => pipe(bytes, new DecompressionStream('gzip')).text();
-const label = text => buttons.forEach(b => (b.textContent = text));
+const btn = (id, text, color = 'bg-slate-700') =>
+  `<button id="${id}" class="px-4 py-2 rounded-lg ${color} text-white text-xs font-black">${text}</button>`;
+const on = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
 
 if (firebaseConfig.apiKey) init().catch(e => console.error('雲端功能載入失敗', e));
 
 async function init() {
-  const [{ initializeApp }, A, F] = await Promise.all(
-    ['app', 'auth', 'firestore'].map(n => import(`${SDK}firebase-${n}.js`)));
-  const app = initializeApp(firebaseConfig);
-  const auth = A.getAuth(app);
-  const db = F.getFirestore(app);
-  let user = null, ready = false, timer = null, chain = Promise.resolve();
-  const ref = () => F.doc(db, 'saves', user.uid);
-  // 依序執行，避免同時上傳互相踩到
-  const run = job => (chain = chain.then(job).catch(e => {
-    console.error(e);
-    label('⚠️ 同步失敗');
-    showToast('雲端同步失敗，本機存檔不受影響', 'error');
-  }));
+  const [{ initializeApp }, F] = await Promise.all(
+    ['app', 'firestore'].map(n => import(`${SDK}firebase-${n}.js`)));
+  const db = F.getFirestore(initializeApp(firebaseConfig));
+  let user = null, busy = false;
+  try { user = JSON.parse(localStorage.getItem(SESSION)); } catch {}
 
-  async function upload() {
-    const text = localStorage.getItem(SAVE_KEY);
-    if (!user || !text) return;
-    const data = F.Bytes.fromUint8Array(await gzip(text));
-    const updatedAt = Date.now();
-    const base = readMeta();
-    const ok = await F.runTransaction(db, async tx => {
-      const snap = await tx.get(ref());
-      // 雲端被其他裝置更新過就不覆蓋
-      if (snap.exists() && (base.uid !== user.uid || snap.data().updatedAt !== base.updatedAt)) return false;
-      tx.set(ref(), { data, updatedAt });
-      return true;
-    });
-    if (!ok) { ready = false; return reconcile(); }
-    writeMeta({ uid: user.uid, updatedAt, dirty: localStorage.getItem(SAVE_KEY) !== text });
-    label('☁️ 已同步');
+  // 名稱＋代碼雜湊後當作資料位置，代碼本身不會上傳
+  async function makeKey(name, code) {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([name, code])));
+    return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  const slotRef = n => F.doc(db, 'players', user.key, 'slots', String(n));
+
+  async function guard(job) {
+    if (busy) return;
+    busy = true;
+    try { await job(); }
+    catch (e) { console.error(e); showToast('雲端連線失敗：' + (e.code || e.message), 'error'); }
+    finally { busy = false; }
   }
 
-  async function download(cloud) {
-    const text = await gunzip(cloud.data.toUint8Array());
+  function loginModal() {
+    const input = (id, type, hint) =>
+      `<input id="${id}" type="${type}" maxlength="30" placeholder="${hint}" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white">`;
+    openModal('存檔帳號',
+      `<div class="space-y-3">${input('slot-name', 'text', '使用者名稱（請勿用本名）')}${input('slot-code', 'password', '代碼（至少 6 個字）')}
+       <p class="text-xs text-slate-400">代碼忘記無法找回。知道名稱和代碼的人就能讀寫你的存檔。</p></div>`,
+      btn('do-register', '建立新帳號') + btn('do-login', '登入', 'bg-blue-600'));
+    const submit = isNew => guard(async () => {
+      const name = document.getElementById('slot-name').value.trim();
+      const code = document.getElementById('slot-code').value;
+      if (!name || code.length < 6) return showToast('請輸入名稱，代碼至少 6 個字', 'error');
+      const key = await makeKey(name, code);
+      const ref = F.doc(db, 'players', key);
+      const exists = (await F.getDocFromServer(ref)).exists();
+      if (isNew && exists) return showToast('這組帳號已存在，請換一組或直接登入', 'error');
+      if (!isNew && !exists) return showToast('名稱或代碼錯誤', 'error');
+      if (isNew) await F.setDoc(ref, { createdAt: Date.now() });
+      user = { name, key };
+      localStorage.setItem(SESSION, JSON.stringify(user));
+      refreshLabel();
+      await showSlots();
+    });
+    on('do-register', () => submit(true));
+    on('do-login', () => submit(false));
+  }
+
+  async function showSlots() {
+    const playing = !document.getElementById('game-screen').classList.contains('hidden') && !!state;
+    const slots = await Promise.all([1, 2, 3, 4, 5].map(async n => {
+      const snap = await F.getDocFromServer(slotRef(n));
+      return snap.exists() ? snap.data() : null;
+    }));
+    const rows = slots.map((s, i) => {
+      const n = i + 1;
+      const info = s
+        ? `<div class="font-black">${esc(s.team)}・${esc(s.year)}年</div><div class="text-xs text-slate-400">第 ${esc(s.day)} 天・${new Date(s.updatedAt).toLocaleString('zh-Hant')}</div>`
+        : '<div class="text-slate-500">空欄位</div>';
+      return `<div class="flex items-center justify-between gap-2 bg-slate-800 border border-slate-700 rounded-lg p-3">
+        <div class="text-sm"><div class="text-xs text-yellow-300">存檔 ${n}</div>${info}</div>
+        <div class="flex gap-2">${playing ? btn('save-' + n, s ? '覆蓋' : '存這格', 'bg-amber-600') : ''}${s ? btn('load-' + n, '讀取', 'bg-blue-600') : ''}</div></div>`;
+    }).join('');
+    openModal(`${esc(user.name)} 的存檔`, `<div class="space-y-2">${rows}</div>`, btn('slot-logout', '登出') + btn('slot-close', '關閉'));
+    slots.forEach((s, i) => {
+      const n = i + 1;
+      on('save-' + n, () => (s ? ask(`要覆蓋存檔 ${n} 嗎？原本的進度會消失。`, () => save(n)) : guard(() => save(n))));
+      on('load-' + n, () => ask(`要讀取存檔 ${n} 嗎？目前尚未存進欄位的進度會消失。`, () => load(s)));
+    });
+    on('slot-close', closeModal);
+    on('slot-logout', () => {
+      user = null;
+      localStorage.removeItem(SESSION);
+      refreshLabel();
+      closeModal();
+    });
+  }
+
+  function ask(text, job) {
+    openModal('請確認', `<p class="text-sm">${text}</p>`, btn('no', '取消') + btn('yes', '確定', 'bg-red-600'));
+    on('no', () => guard(showSlots));
+    on('yes', () => guard(job));
+  }
+
+  async function save(n) {
+    const bytes = new Uint8Array(await pipe(JSON.stringify(state), new CompressionStream('gzip')).arrayBuffer());
+    await F.setDoc(slotRef(n), {
+      data: F.Bytes.fromUint8Array(bytes),
+      team: getUserTeam().name, year: state.year, day: state.currentDay, updatedAt: Date.now()
+    });
+    showToast(`已存到存檔 ${n}`, 'success');
+    await showSlots();
+  }
+
+  async function load(slot) {
+    const text = await pipe(slot.data.toUint8Array(), new DecompressionStream('gzip')).text();
     localStorage.setItem(SAVE_KEY, text);
-    writeMeta({ uid: user.uid, updatedAt: cloud.updatedAt, dirty: false });
     closeModal();
     loadGameFromStorage();
     document.getElementById('continue-save-box').classList.remove('hidden');
-    ready = true;
-    label('☁️ 已同步');
   }
 
-  async function forceUpload(cloud) {
-    writeMeta({ uid: user.uid, updatedAt: cloud?.updatedAt, dirty: true });
-    ready = true;
-    await upload();
+  function refreshLabel() {
+    buttons.forEach(b => (b.textContent = user ? `☁️ ${user.name}` : '☁️ 存檔欄位'));
   }
 
-  async function reconcile() {
-    const snap = await F.getDoc(ref());
-    const cloud = snap.exists() ? snap.data() : null;
-    const local = localStorage.getItem(SAVE_KEY);
-    const meta = readMeta();
-    const otherOwner = meta.uid && meta.uid !== user.uid;
-    if (!local) { if (cloud) return download(cloud); ready = true; return label('☁️ 已登入'); }
-    if (!cloud && !otherOwner) return forceUpload(null);
-    if (cloud && !otherOwner && meta.updatedAt === cloud.updatedAt) {
-      ready = true;
-      return meta.dirty ? upload() : label('☁️ 已同步');
-    }
-    label('⚠️ 選擇存檔');
-    const when = cloud ? new Date(cloud.updatedAt).toLocaleString('zh-Hant') : '無';
-    openModal('要保留哪一份存檔？',
-      `<p class="text-sm text-slate-300">這台裝置的存檔和此帳號的雲端存檔不同。雲端最後更新：${when}。未選擇前不會同步。</p>`,
-      `${cloud ? '<button id="use-cloud" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-black">用雲端的</button>' : ''}
-       <button id="use-local" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-black">用這台的（覆蓋雲端）</button>`);
-    document.getElementById('use-cloud')?.addEventListener('click', () => run(() => download(cloud)));
-    document.getElementById('use-local').addEventListener('click', () => { closeModal(); run(() => forceUpload(cloud)); });
-  }
-
-  window.onLocalSave = () => {
-    writeMeta({ ...readMeta(), dirty: true });
-    if (!user || !ready) return;
-    label('☁️ 同步中…');
-    clearTimeout(timer);
-    timer = setTimeout(() => run(upload), 3000);
-  };
-
+  window.openSlots = () => (user ? guard(showSlots) : loginModal());
   buttons.forEach(b => {
     b.classList.remove('hidden');
-    b.addEventListener('click', () => {
-      if (!user) {
-        A.signInWithPopup(auth, new A.GoogleAuthProvider())
-          .catch(e => { console.error(e); showToast('登入失敗，請改用 Safari 或 Chrome 開啟', 'error'); });
-      } else if (!ready) {
-        run(reconcile);
-      } else {
-        openModal('帳號', '<p id="who" class="text-sm text-slate-300"></p>',
-          '<button id="logout" class="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-black">登出</button>');
-        document.getElementById('who').textContent = `目前登入：${user.displayName || user.email}`;
-        document.getElementById('logout').addEventListener('click', async () => {
-          clearTimeout(timer);
-          await run(upload);
-          await A.signOut(auth);
-          closeModal();
-        });
-      }
-    });
+    b.addEventListener('click', window.openSlots);
   });
-
-  A.onAuthStateChanged(auth, u => {
-    user = u;
-    ready = false;
-    clearTimeout(timer);
-    label(u ? '☁️ 同步中…' : '☁️ 登入');
-    if (u) run(reconcile);
-  });
+  refreshLabel();
 }
