@@ -783,6 +783,11 @@ function startNextSeason() {
     });
     t.players.forEach(p => {
       updateTeamRecordsWithPlayer(t, p, state.year);
+      if (p.stats && p.stats.g > 0) {
+        if (!Array.isArray(p.history)) p.history = [];
+        p.history.push({ year: state.year, teamShort: p.seasonTeam || t.short, stats: Object.fromEntries(Object.entries(p.stats).filter(([, v]) => v)) });
+      }
+      delete p.seasonTeam;
       accumulateCareerStats(p);
     });
   });

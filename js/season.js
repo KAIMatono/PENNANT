@@ -312,6 +312,7 @@ function checkPlayoffProgression() {
 }
 
 function settleSeasonRevenue() {
+  state.teams.forEach(t => t.players.forEach(p => { p.seasonTeam = t.short; }));
   const champId = state.playoffs.championship.winnerId;
   state.teams.forEach(t => {
     const rank = getStandings(t.league).findIndex(x => x.id === t.id) + 1;

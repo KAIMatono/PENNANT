@@ -10,47 +10,148 @@ function closeModal() {
   ov.classList.add('hidden'); ov.classList.remove('flex');
 }
 function openPlayerModal(playerId) {
-  const found = findPlayerById(playerId); if (!found) return;
+  const found = findPlayerById(playerId);
+  if (!found) return;
   const { player: p, team } = found;
-  const body = p.type === 'BAT'
-    ? `<div class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div><div class="text-xl font-black text-white">${p.name}</div><div class="text-xs text-slate-400">${team.name} · ${p.age}歲 · ${getUniquePosLabels(p).join('/')} · 成長：${p.growth}</div></div>
-          <div class="text-right"><div class="text-xs text-slate-400">年薪</div><div class="text-lg font-black text-amber-300 tabular-nums">${formatMoney(p.salary)} 萬</div></div>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">彈道</span>${trajBadgeHtml(p.traj)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">巧打</span>${gradeBadgeHtml(p.meet)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">力量</span>${gradeBadgeHtml(p.power)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">跑力</span>${gradeBadgeHtml(p.speed)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">肩力</span>${gradeBadgeHtml(p.arm)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">守備</span>${gradeBadgeHtml(p.field)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">捕球</span>${gradeBadgeHtml(p.catch)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">總評</span><span class="font-black text-yellow-300 text-sm">${getPlayerOVR(p)}</span></div>
-        </div>
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs tabular-nums">
-          <div class="font-black text-slate-300 mb-1">本季成績</div>
-          <div class="text-emerald-300 font-bold">${getPlayerStatSummary(p)}</div>
-        </div>
-      </div>`
-    : `<div class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div><div class="text-xl font-black text-white">${p.name}</div><div class="text-xs text-slate-400">${team.name} · ${p.age}歲 · ${getPitcherRoleLabel(p)} · 成長：${p.growth}</div></div>
-          <div class="text-right"><div class="text-xs text-slate-400">年薪</div><div class="text-lg font-black text-amber-300 tabular-nums">${formatMoney(p.salary)} 萬</div></div>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">球速</span><span class="font-black text-rose-300">${p.velocity} km/h</span></div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">控球</span>${gradeBadgeHtml(p.control)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">體力</span>${gradeBadgeHtml(p.stamina)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">變化</span>${gradeBadgeHtml(p.breaking)}</div>
-          <div class="bg-slate-800/80 p-2 rounded-lg flex items-center justify-between"><span class="text-slate-400">總評</span><span class="font-black text-yellow-300 text-sm">${getPlayerOVR(p)}</span></div>
-        </div>
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs tabular-nums">
-          <div class="font-black text-slate-300 mb-1">本季成績</div>
-          <div class="text-cyan-300 font-bold">${getPlayerStatSummary(p)}</div>
-        </div>
+
+  const tierBadge = p.rosterTier
+    ? `<span class="px-2 py-0.5 rounded-md text-xs font-black ${p.rosterTier === '1軍' ? 'bg-emerald-700/80 text-emerald-200 border border-emerald-500/50' : 'bg-slate-700/80 text-slate-300 border border-slate-600'}">${p.rosterTier}</span>`
+    : '';
+
+  const historyRows = Array.isArray(p.history) ? p.history : [];
+  const cs = p.careerStats || (p.type === 'BAT' ? emptyBatStats() : emptyPitStats());
+  const older = { ...cs };
+  historyRows.forEach(h => Object.entries(h.stats).forEach(([k, v]) => { older[k] = (older[k] || 0) - v; }));
+  const allRows = (older.g > 0 ? [{ year: '更早合計', teamShort: '-', stats: older }] : [])
+    .concat(historyRows.map(h => ({ ...h, stats: { ...(p.type === 'BAT' ? emptyBatStats() : emptyPitStats()), ...h.stats } })));
+
+  let abilityGridHtml = '';
+  let statsTableHtml = '';
+
+  if (p.type === 'BAT') {
+    const s = p.stats || emptyBatStats();
+    const m = calcBatMetrics(s);
+    const totalH = (cs.h || 0) + (s.h || 0);
+    const totalAB = (cs.ab || 0) + (s.ab || 0);
+    const totalD = (cs.d || 0) + (s.d || 0);
+    const totalT = (cs.t || 0) + (s.t || 0);
+    const totalHR = (cs.hr || 0) + (s.hr || 0);
+    const totalRBI = (cs.rbi || 0) + (s.rbi || 0);
+    const totalSB = (cs.sb || 0) + (s.sb || 0);
+    const totalBB = (cs.bb || 0) + (s.bb || 0);
+    const totalG = (cs.g || 0) + (s.g || 0);
+    const careerAvg = totalAB > 0 ? (totalH / totalAB).toFixed(3).replace(/^0/, '') : '.000';
+    const singles = Math.max(0, totalH - totalD - totalT - totalHR);
+    const tb = singles + totalD * 2 + totalT * 3 + totalHR * 4;
+    const obpDen = totalAB + totalBB;
+    const careerOps = obpDen > 0 ? (((totalH + totalBB) / obpDen) + (totalAB > 0 ? tb / totalAB : 0)).toFixed(3).replace(/^0/, '') : '.000';
+
+    abilityGridHtml = `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">彈道</span>${trajBadgeHtml(p.traj)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">巧打</span>${gradeBadgeHtml(p.meet)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">力量</span>${gradeBadgeHtml(p.power)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">跑力</span>${gradeBadgeHtml(p.speed)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">肩力</span>${gradeBadgeHtml(p.arm)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">守備</span>${gradeBadgeHtml(p.field)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">捕球</span>${gradeBadgeHtml(p.catch)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">總評</span><span class="font-black text-yellow-300 text-base tabular-nums">${getPlayerOVR(p)}</span></div>
       </div>`;
-  openModal(`球員資料卡｜${p.name}`, body);
+
+    const pastRows = allRows.map(h => {
+      const hm = calcBatMetrics(h.stats || emptyBatStats());
+      return `<tr class="text-slate-200"><td class="py-2 px-3 font-bold whitespace-nowrap">${h.year}</td><td class="py-2 px-3 text-slate-400 whitespace-nowrap">${h.teamShort || '-'}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.g || 0}</td><td class="py-2 px-3 text-right text-emerald-400 font-bold whitespace-nowrap">${hm.avgStr}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${h.stats?.hr || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.rbi || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.sb || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${hm.opsStr}</td></tr>`;
+    }).join('');
+
+    statsTableHtml = `
+      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
+        <table class="w-full text-xs sm:text-sm text-left tabular-nums">
+          <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
+            <tr><th class="py-2 px-3">年度</th><th class="py-2 px-3">球隊</th><th class="py-2 px-3 text-right">出賽</th><th class="py-2 px-3 text-right">打擊率</th><th class="py-2 px-3 text-right">全壘打</th><th class="py-2 px-3 text-right">打點</th><th class="py-2 px-3 text-right">盜壘</th><th class="py-2 px-3 text-right">OPS</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80">
+            ${pastRows}
+            <tr class="text-white"><td class="py-2 px-3 font-black whitespace-nowrap">${state.year} (本季)</td><td class="py-2 px-3 text-slate-400 whitespace-nowrap">${team.short || team.name}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.g || 0}</td><td class="py-2 px-3 text-right text-emerald-400 font-bold whitespace-nowrap">${m.avgStr}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${s.hr || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.rbi || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.sb || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${m.opsStr}</td></tr>
+            <tr class="bg-slate-900/70 text-amber-300 font-black"><td class="py-2 px-3 whitespace-nowrap">生涯合計</td><td class="py-2 px-3 whitespace-nowrap"></td><td class="py-2 px-3 text-right whitespace-nowrap">${totalG}</td><td class="py-2 px-3 text-right whitespace-nowrap">${careerAvg}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalHR}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalRBI}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalSB}</td><td class="py-2 px-3 text-right whitespace-nowrap">${careerOps}</td></tr>
+          </tbody>
+        </table>
+      </div>`;
+  } else {
+    const s = p.stats || emptyPitStats();
+    const m = calcPitMetrics(s);
+    const totalG = (cs.g || 0) + (s.g || 0);
+    const totalW = (cs.w || 0) + (s.w || 0);
+    const totalL = (cs.l || 0) + (s.l || 0);
+    const totalHLD = (cs.hld || 0) + (s.hld || 0);
+    const totalSV = (cs.sv || 0) + (s.sv || 0);
+    const totalOuts = (cs.ipOuts || 0) + (s.ipOuts || 0);
+    const totalER = (cs.er || 0) + (s.er || 0);
+    const totalH = (cs.h || 0) + (s.h || 0);
+    const totalBB = (cs.bb || 0) + (s.bb || 0);
+    const totalIP = totalOuts / 3;
+    const careerERA = totalIP > 0 ? ((totalER * 9) / totalIP).toFixed(2) : '0.00';
+    const careerWHIP = totalIP > 0 ? ((totalH + totalBB) / totalIP).toFixed(2) : '0.00';
+
+    abilityGridHtml = `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">球速</span><span class="font-black text-rose-300 tabular-nums">${p.velocity} km</span></div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">控球</span>${gradeBadgeHtml(p.control)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">體力</span>${gradeBadgeHtml(p.stamina)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">變化</span>${gradeBadgeHtml(p.breaking)}</div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-300 font-bold">總評</span><span class="font-black text-yellow-300 text-base tabular-nums">${getPlayerOVR(p)}</span></div>
+      </div>`;
+
+    const pastRows = allRows.map(h => {
+      const hm = calcPitMetrics(h.stats || emptyPitStats());
+      return `<tr class="text-slate-200"><td class="py-2 px-3 font-bold">${h.year}</td><td class="py-2 px-3 text-slate-400">${h.teamShort || '-'}</td><td class="py-2 px-3 text-right">${h.stats?.g || 0}</td><td class="py-2 px-3 text-right">${hm.ipStr}</td><td class="py-2 px-3 text-right text-cyan-400 font-bold">${hm.eraStr}</td><td class="py-2 px-3 text-right">${h.stats?.w || 0}</td><td class="py-2 px-3 text-right">${h.stats?.l || 0}</td><td class="py-2 px-3 text-right">${h.stats?.hld || 0}</td><td class="py-2 px-3 text-right text-pink-400 font-bold">${h.stats?.sv || 0}</td><td class="py-2 px-3 text-right">${hm.whipStr}</td></tr>`;
+    }).join('');
+
+    statsTableHtml = `
+      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
+        <table class="w-full text-xs sm:text-sm text-left tabular-nums">
+          <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
+            <tr><th class="py-2 px-3">年度</th><th class="py-2 px-3">球隊</th><th class="py-2 px-3 text-right">登</th><th class="py-2 px-3 text-right">局數</th><th class="py-2 px-3 text-right">防禦率</th><th class="py-2 px-3 text-right">勝</th><th class="py-2 px-3 text-right">敗</th><th class="py-2 px-3 text-right">中繼</th><th class="py-2 px-3 text-right">救援</th><th class="py-2 px-3 text-right">WHIP</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80">
+            ${pastRows}
+            <tr class="text-white"><td class="py-2 px-3 font-black">${state.year} (本季)</td><td class="py-2 px-3 text-slate-400">${team.short || team.name}</td><td class="py-2 px-3 text-right">${s.g || 0}</td><td class="py-2 px-3 text-right">${m.ipStr}</td><td class="py-2 px-3 text-right text-cyan-400 font-bold">${m.eraStr}</td><td class="py-2 px-3 text-right">${s.w || 0}</td><td class="py-2 px-3 text-right">${s.l || 0}</td><td class="py-2 px-3 text-right">${s.hld || 0}</td><td class="py-2 px-3 text-right text-pink-400 font-bold">${s.sv || 0}</td><td class="py-2 px-3 text-right">${m.whipStr}</td></tr>
+            <tr class="bg-slate-900/70 text-amber-300 font-black"><td class="py-2 px-3">生涯合計</td><td class="py-2 px-3"></td><td class="py-2 px-3 text-right">${totalG}</td><td class="py-2 px-3 text-right">${formatIP(totalOuts)}</td><td class="py-2 px-3 text-right">${careerERA}</td><td class="py-2 px-3 text-right">${totalW}</td><td class="py-2 px-3 text-right">${totalL}</td><td class="py-2 px-3 text-right">${totalHLD}</td><td class="py-2 px-3 text-right">${totalSV}</td><td class="py-2 px-3 text-right">${careerWHIP}</td></tr>
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  const body = `
+    <div class="space-y-4">
+      <div class="bg-slate-950/70 border border-slate-800 rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xl font-black text-white">${p.name}</span>
+            <span class="px-2 py-0.5 rounded-md text-xs font-black bg-slate-800 text-slate-200 border border-slate-600">${p.type === 'PIT' ? getPitcherRoleLabel(p) : getUniquePosLabels(p).join('/')}</span>
+            ${tierBadge}
+          </div>
+          <div class="text-xs text-slate-400">所屬：${team.name} · ${p.age}歲 · 成長：${p.growth}</div>
+        </div>
+        <div class="text-right flex-shrink-0">
+          <div class="text-xs text-slate-400">年薪</div>
+          <div class="text-xl font-black text-amber-300 tabular-nums">${formatMoney(p.salary)} 萬</div>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <div class="text-sm font-black text-white flex items-center gap-1.5"><span>📊</span><span>能力數值</span></div>
+        ${abilityGridHtml}
+      </div>
+      <div class="space-y-2">
+        <div class="text-sm font-black text-white flex items-center gap-1.5"><span>📜</span><span>歷年成績與生涯統計</span></div>
+        ${statsTableHtml}
+      </div>
+    </div>`;
+
+  openModal(
+    `球員卡 | ${p.name}`,
+    body,
+    `<button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">關閉</button>`
+  );
 }
 
 function openBoxScoreModal(logIdx) {
