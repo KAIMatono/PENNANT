@@ -517,7 +517,7 @@ function signFAPlayer(playerId) {
   const team = getUserTeam(), entry = state.offseason.faPool.find(f => f.player.id === playerId && !f.signed);
   if (!entry) return;
   const cost = entry.askSalary + (entry.origTeamId === team.id ? 0 : entry.compMoney);
-  if (!canAddPlayerToTeam(team, 1)) { showToast(`全隊人數已達上限 ${TEAM_ROSTER_LIMIT} 人`, 'error'); return; }
+  if (entry.origTeamId !== team.id && !canAddPlayerToTeam(team, 1)) { showToast(`全隊人數已達上限 ${TEAM_ROSTER_LIMIT} 人`, 'error'); return; }
   if (team.funds < cost) { showToast('資金不足', 'error'); return; }
 
   // 計算 FA 交涉成功率（依等級、是否母隊、競標熱度、年齡/總評與交涉次數）
@@ -539,6 +539,7 @@ function signFAPlayer(playerId) {
       if (rival) {
         rival.funds -= cost;
         const orig = getTeamById(entry.origTeamId);
+        const live = orig?.players.find(p => p.id === playerId) || entry.player;
         if (orig) {
           updateTeamRecordsWithPlayer(orig, entry.player, state.year);
           orig.players = orig.players.filter(p => p.id !== playerId);
@@ -546,7 +547,7 @@ function signFAPlayer(playerId) {
         }
         entry.signed = true;
         entry.stolenBy = rival.name;
-        rival.players.push({ ...JSON.parse(JSON.stringify(entry.player)), salary: entry.askSalary, rosterTier: '2軍', stats: entry.player.type === 'PIT' ? emptyPitStats() : emptyBatStats() });
+        rival.players.push({ ...JSON.parse(JSON.stringify(live)), salary: entry.askSalary, rosterTier: '2軍' });
         showToast(`交涉破裂（成功率 ${ratePct}%）！${entry.player.name} 已被 ${rival.name} 搶先簽走，未扣除資金。`, 'error');
         saveGameToStorage(false);
         renderAll();
@@ -562,7 +563,10 @@ function signFAPlayer(playerId) {
   }
 
   team.funds -= cost;
-  if (entry.origTeamId !== team.id) {
+  const live = getTeamById(entry.origTeamId)?.players.find(p => p.id === playerId) || entry.player;
+  if (entry.origTeamId === team.id) {
+    team.players = team.players.filter(p => p.id !== playerId);
+  } else {
     const orig = getTeamById(entry.origTeamId);
     if (orig) {
       updateTeamRecordsWithPlayer(orig, entry.player, state.year);
@@ -571,7 +575,7 @@ function signFAPlayer(playerId) {
     }
   }
   entry.signed = true;
-  team.players.push({ ...JSON.parse(JSON.stringify(entry.player)), salary: entry.askSalary, rosterTier: '2軍', stats: entry.player.type === 'PIT' ? emptyPitStats() : emptyBatStats() });
+  team.players.push({ ...JSON.parse(JSON.stringify(live)), salary: entry.askSalary, rosterTier: '2軍' });
   showToast(`成功簽下 FA ${entry.player.name}！`, 'success');
   saveGameToStorage(false); renderAll();
 }
@@ -583,13 +587,14 @@ function processAIFASigning() {
     if (ai) {
       ai.funds -= (f.askSalary + f.compMoney);
       const orig = getTeamById(f.origTeamId);
+      const live = orig?.players.find(p => p.id === f.player.id) || f.player;
       if (orig) {
         updateTeamRecordsWithPlayer(orig, f.player, state.year);
         orig.players = orig.players.filter(p => p.id !== f.player.id);
         orig.funds += f.compMoney;
       }
       f.signed = true;
-      ai.players.push({ ...JSON.parse(JSON.stringify(f.player)), salary: f.askSalary, rosterTier: '2軍' });
+      ai.players.push({ ...JSON.parse(JSON.stringify(live)), salary: f.askSalary, rosterTier: '2軍' });
     }
   });
 }
@@ -695,8 +700,16 @@ function addPendingTrainingPoint(playerId, statKey) {
     renderOffseason();
     return;
   }
+  if (statKey.startsWith('pos_')) {
+    const g = statKey.slice(4), level = getPosLevel(p, g);
+    const need = (2 - level) * 10 - (p.posProgress?.[g] || 0);
+    if (currAdd >= need) { showToast('該守位已可達完全熟練', 'info'); return; }
+    state.offseason.pendingTraining[playerId][statKey] = currAdd + 1;
+    renderOffseason();
+    return;
+  }
   const maxVal = (p.type === 'PIT' && statKey === 'velocity') ? 165 : 99;
-  const step = (p.type === 'PIT' && statKey === 'velocity') ? 1 : 2;
+  const step = 1;
   const baseVal = p[statKey] || (p.type === 'PIT' && statKey === 'velocity' ? 140 : 50);
   if (baseVal + currAdd * step >= maxVal) { showToast('已達能力上限', 'info'); return; }
   state.offseason.pendingTraining[playerId][statKey] = currAdd + 1;
@@ -738,14 +751,23 @@ function commitAllPendingTraining() {
     Object.entries(map).forEach(([statKey, cnt]) => {
       if (!cnt) return;
       spent += cnt * getTrainingStatCost(statKey);
-      if (statKey === 'traj') {
+      if (statKey.startsWith('pos_')) {
+        const g = statKey.slice(4);
+        let level = getPosLevel(p, g), prog = (p.posProgress?.[g] || 0) + cnt;
+        while (level < 2 && prog >= 10) {
+          level++; prog -= 10;
+          p.posLevel = { ...p.posLevel, [g]: level };
+          if (!(p.subPositions || []).some(sp => posGroup(sp) === g)) p.subPositions = [...(p.subPositions || []), g];
+        }
+        p.posProgress = { ...p.posProgress, [g]: level >= 2 ? 0 : prog };
+      } else if (statKey === 'traj') {
         const res = getTrajPreview(p, cnt);
         p.traj = res.previewTraj;
         p.trajProgress = res.previewProg;
       } else if (p.type === 'PIT' && statKey === 'velocity') {
         p.velocity = clamp((p.velocity || 140) + cnt, 130, 165);
       } else {
-        p[statKey] = clamp((p[statKey] || 50) + cnt * 2, 15, 99);
+        p[statKey] = clamp((p[statKey] || 50) + cnt, 15, 99);
       }
     });
     state.offseason.trainingPoints[pid] = Math.max(0, (state.offseason.trainingPoints[pid] || 0) - spent);

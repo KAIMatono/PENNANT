@@ -367,11 +367,11 @@ function renderStats() {
 
   document.getElementById('view-stats').innerHTML = `
     <div class="pawa-card p-4 space-y-3">
-      <div class="flex flex-wrap justify-between gap-2">
+      <div class="stats-toolbar flex flex-wrap justify-between gap-2">
         <div class="flex gap-2 flex-wrap">
           <button onclick="statsScope='TEAM';renderStats();" class="px-3 py-1.5 rounded-lg text-xs font-black ${statsScope === 'TEAM' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">本隊</button>
           <button onclick="statsScope='LEAGUE';renderStats();" class="px-3 py-1.5 rounded-lg text-xs font-black ${statsScope === 'LEAGUE' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">全聯盟</button>
-          <button onclick="statsQualOnly=!statsQualOnly;renderStats();" class="px-3 py-1.5 rounded-lg text-xs font-black border ${enforceQual ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-300'}">${isRate ? '率統計強制規定' : (statsQualOnly ? '僅顯示規定門檻' : '全部累計（可切規定）')}</button>
+          <button onclick="statsQualOnly=!statsQualOnly;renderStats();" class="qual-btn px-3 py-1.5 rounded-lg text-xs font-black border ${enforceQual ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-300'}">${isRate ? '率統計強制規定' : (statsQualOnly ? '僅顯示規定門檻' : '全部累計（可切規定）')}</button>
         </div>
         <div class="flex gap-2">
           <button onclick="statsType='BAT';statsLeaderKey='avg';statsSortDir='desc';renderStats();" class="px-3 py-1.5 rounded-lg text-xs font-black ${statsType === 'BAT' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}">野手</button>
@@ -431,6 +431,36 @@ function renderStats() {
 }
 
 function renderOffseason() {
+  const box = document.getElementById('view-offseason');
+  const same = box.dataset.phase === state.phase;
+  const pageY = window.scrollY;
+  const tops = [...box.querySelectorAll('.overflow-y-auto')].map(el => el.scrollTop);
+  renderOffseasonBody();
+  box.dataset.phase = state.phase;
+  if (!same) return;
+  box.querySelectorAll('.overflow-y-auto').forEach((el, i) => { el.scrollTop = tops[i] || 0; });
+  window.scrollTo(0, pageY);
+}
+
+function renderPosTraining(p, pendingMap, remPts) {
+  const items = TRAIN_POSITIONS.filter(g => g !== posGroup(p.pos)).map(g => {
+    const key = 'pos_' + g, add = pendingMap[key] || 0;
+    let level = getPosLevel(p, g), prog = (p.posProgress?.[g] || 0) + add;
+    while (level < 2 && prog >= 10) { level++; prog -= 10; }
+    const name = g === 'OF' ? '外' : POS_ZH[g];
+    const text = level >= 2 ? '完全' : `${level ? '半熟' : '未學'} ${prog}/10`;
+    const b = (fn, sign, off) => `<button onclick="${fn}('${p.id}','${key}')" ${off ? 'disabled' : ''} class="w-7 py-0.5 rounded bg-slate-800 text-white text-xs font-black ${off ? 'opacity-30' : 'hover:bg-blue-700'}">${sign}</button>`;
+    return `<div class="bg-slate-950/70 border ${add ? 'border-emerald-500/60' : 'border-slate-800'} rounded-lg p-1.5 flex items-center justify-between gap-1">
+      ${b('undoPendingTrainingPoint', '-', !add)}
+      <div class="text-center text-[11px] font-bold text-slate-300 whitespace-nowrap">${name}・<span class="${level >= 2 ? 'text-amber-300' : 'text-slate-400'}">${text}</span></div>
+      ${b('addPendingTrainingPoint', '+', level >= 2 || remPts < 1)}
+    </div>`;
+  }).join('');
+  return `<div class="text-[11px] font-bold text-slate-400">守位訓練（10 點半熟：守備力一半；再 10 點完全熟練）</div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">${items}</div>`;
+}
+
+function renderOffseasonBody() {
   const team = getUserTeam(), os = state.offseason, box = document.getElementById('view-offseason');
   if (state.phase === PHASES.REGULAR || state.phase === PHASES.PLAYOFF_FIRST || state.phase === PHASES.PLAYOFF_FINAL || state.phase === PHASES.CHAMPIONSHIP) {
     box.innerHTML = `<div class="pawa-card p-6 text-center space-y-2">
@@ -450,7 +480,7 @@ function renderOffseason() {
             <div class="flex items-center gap-2">
               <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">${f.faRank}級</span>
               <span class="font-black text-white">${f.player.name}</span>
-              <span class="text-xs text-slate-400">${f.origTeamName} · ${f.player.type === 'PIT' ? getPitcherRoleLabel(f.player) : getPosShort(f.player.pos)}</span>
+              <span class="text-xs text-slate-400">${f.origTeamName} · ${f.player.age}歲 · ${getUniquePosLabels(f.player).join('/')}</span>
             </div>
             <div class="text-xs text-slate-400 mt-1">要價 ${formatMoney(f.askSalary)} 萬 · 補償金 ${formatMoney(f.compMoney)} 萬</div>
           </div>
@@ -472,12 +502,12 @@ function renderOffseason() {
           ${team.players.map(p => {
             const ev = evaluateSalaryBySeasonStats(p);
             const vColor = getVerdictColor(ev.verdict);
-            const posLabel = p.type === 'PIT' ? getPitcherRoleLabel(p) : getPosShort(p.pos);
+            const posLabel = getUniquePosLabels(p).join('/');
             return `<div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 space-y-2.5 tabular-nums">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <button onclick="openPlayerModal('${p.id}')" class="font-black text-white text-sm hover:text-yellow-300 underline decoration-slate-600 underline-offset-2 truncate">${p.name}</button>
-                  <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 text-[11px] font-bold flex-shrink-0">${posLabel}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 text-[11px] font-bold flex-shrink-0">${p.age}歲 · ${posLabel}</span>
                 </div>
                 <span class="px-2 py-0.5 rounded border text-[11px] font-black flex-shrink-0 ${vColor}">${ev.verdict}</span>
               </div>
@@ -504,7 +534,7 @@ function renderOffseason() {
       : `<div class="overflow-x-auto"><table class="w-full text-xs sm:text-sm text-left tabular-nums"><thead class="bg-slate-800 text-xs text-slate-400"><tr><th class="p-2">球員</th><th class="p-2">守位</th><th class="p-2">${state.year} 年成績</th><th class="p-2 text-center">評價</th><th class="p-2 text-right">建議年薪</th><th class="p-2 text-right">目前年薪</th><th class="p-2 text-center">調整 (100萬)</th><th class="p-2 text-center">釋出</th></tr></thead><tbody class="divide-y divide-slate-800">${team.players.map(p => {
           const ev = evaluateSalaryBySeasonStats(p);
           const vColor = getVerdictColor(ev.verdict);
-          return `<tr><td class="p-2 font-bold whitespace-nowrap"><button onclick="openPlayerModal('${p.id}')" class="hover:text-yellow-300">${p.name}</button></td><td class="p-2 whitespace-nowrap">${p.type === 'PIT' ? getPitcherRoleLabel(p) : getPosShort(p.pos)}</td><td class="p-2 text-slate-200 whitespace-nowrap">${ev.summary}</td><td class="p-2 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded border text-[11px] font-black ${vColor}">${ev.verdict}</span></td><td class="p-2 text-right whitespace-nowrap"><button onclick="applySuggestedSalary('${p.id}')" title="套用建議年薪" class="text-cyan-300 hover:text-cyan-200 underline font-bold">${formatMoney(ev.suggested)}萬</button></td><td class="p-2 text-right font-black text-amber-300 whitespace-nowrap">${formatMoney(p.salary)}萬</td><td class="p-2 text-center whitespace-nowrap"><div class="contract-adjust-btns"><button onclick="adjustUserSalary('${p.id}',-100)" class="px-2 py-1 bg-red-900 hover:bg-red-800 rounded text-xs mr-1">-100</button><button onclick="adjustUserSalary('${p.id}',100)" class="px-2 py-1 bg-emerald-900 hover:bg-emerald-800 rounded text-xs">+100</button></div></td><td class="p-2 text-center whitespace-nowrap"><button onclick="userReleasePlayer('${p.id}')" class="px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-xs font-bold">釋出</button></td></tr>`;
+          return `<tr><td class="p-2 font-bold whitespace-nowrap"><button onclick="openPlayerModal('${p.id}')" class="hover:text-yellow-300">${p.name}</button></td><td class="p-2 whitespace-nowrap">${getUniquePosLabels(p).join('/')}</td><td class="p-2 text-slate-200 whitespace-nowrap">${ev.summary}</td><td class="p-2 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded border text-[11px] font-black ${vColor}">${ev.verdict}</span></td><td class="p-2 text-right whitespace-nowrap"><button onclick="applySuggestedSalary('${p.id}')" title="套用建議年薪" class="text-cyan-300 hover:text-cyan-200 underline font-bold">${formatMoney(ev.suggested)}萬</button></td><td class="p-2 text-right font-black text-amber-300 whitespace-nowrap">${formatMoney(p.salary)}萬</td><td class="p-2 text-center whitespace-nowrap"><div class="contract-adjust-btns"><button onclick="adjustUserSalary('${p.id}',-100)" class="px-2 py-1 bg-red-900 hover:bg-red-800 rounded text-xs mr-1">-100</button><button onclick="adjustUserSalary('${p.id}',100)" class="px-2 py-1 bg-emerald-900 hover:bg-emerald-800 rounded text-xs">+100</button></div></td><td class="p-2 text-center whitespace-nowrap"><button onclick="userReleasePlayer('${p.id}')" class="px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-xs font-bold">釋出</button></td></tr>`;
         }).join('')}</tbody></table></div>`;
 
     box.innerHTML = `<div class="pawa-card p-4 space-y-3">
@@ -571,7 +601,7 @@ function renderOffseason() {
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-black text-white">${p.name}</span>
                   ${p.isGenius ? `<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-slate-950 text-[10px] font-black">天才型</span>` : ''}
-                  <span class="text-xs text-slate-400">${p.origin || ''} · ${p.age}歲 · ${p.type === 'PIT' ? getPitcherRoleLabel(p) : getPosShort(p.pos)} · 總評 <b class="text-yellow-300">${getPlayerOVR(p)}</b></span>
+                  <span class="text-xs text-slate-400">${p.origin || ''} · ${p.age}歲 · ${getUniquePosLabels(p).join('/')} · 總評 <b class="text-yellow-300">${getPlayerOVR(p)}</b></span>
                 </div>
                 ${getInlinePlayerBadges(p)}
               </div>
@@ -666,7 +696,7 @@ function renderOffseason() {
           <div class="space-y-1.5 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-black text-white text-sm">${p.name}</span>
-              <span class="text-xs text-slate-400">原 ${p.prevTeamName || '-'} · ${p.age}歲 · ${p.type === 'PIT' ? getPitcherRoleLabel(p) : getPosShort(p.pos)} · 總評 <b class="text-yellow-300">${getPlayerOVR(p)}</b></span>
+              <span class="text-xs text-slate-400">原 ${p.prevTeamName || '-'} · ${p.age}歲 · ${getUniquePosLabels(p).join('/')} · 總評 <b class="text-yellow-300">${getPlayerOVR(p)}</b></span>
             </div>
             <div>${getInlinePlayerBadges(p)}</div>
             <div class="text-xs text-slate-300 tabular-nums">${state.year}年成績：${getPlayerStatSummary(p)}</div>
@@ -714,7 +744,7 @@ function renderOffseason() {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-black text-white text-sm">${p.name}</span>
-                <span class="text-xs text-slate-400">${p.age}歲 · ${p.type === 'PIT' ? getPitcherRoleLabel(p) : getPosShort(p.pos)} · 成長：${p.growth}</span>
+                <span class="text-xs text-slate-400">${p.age}歲 · ${getUniquePosLabels(p).join('/')} · 成長：${p.growth}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-black tabular-nums">剩餘 ${remPts} / ${totalPts} 點</span>
               </div>
               <div class="flex items-center gap-1.5">
@@ -747,7 +777,7 @@ function renderOffseason() {
                     </div>
                   </div>`;
                 }
-                const step = (p.type === 'PIT' && k === 'velocity') ? 1 : 2;
+                const step = 1;
                 const maxVal = k === 'velocity' ? 165 : 99;
                 const curVal = p[k] || (k === 'velocity' ? 140 : 50);
                 const nextVal = Math.min(maxVal, curVal + addCnt * step);
@@ -764,6 +794,7 @@ function renderOffseason() {
                 </div>`;
               }).join('')}
             </div>
+            ${p.type === 'BAT' ? renderPosTraining(p, pendingMap, remPts) : ''}
           </div>`;
         }).join('')}
       </div>

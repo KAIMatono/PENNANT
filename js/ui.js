@@ -246,11 +246,31 @@ function saveGameToStorage(notify = false) {
     if (notify) showToast('存檔失敗（可能空間不足）', 'error');
   }
 }
+// 修復舊版 FA 簽約造成的重複球員與遺失的當季成績
+function repairRoster() {
+  state.teams.forEach(t => {
+    const byId = new Map(t.players.map(p => [p.id, p]));
+    t.players = [...byId.values()];
+  });
+  const os = state.offseason;
+  if (!os) return;
+  if (Array.isArray(os.trainingOrderIds)) os.trainingOrderIds = [...new Set(os.trainingOrderIds)];
+  if (state.phase === PHASES.REGULAR) return;
+  (os.faPool || []).filter(f => f.signed).forEach(f => {
+    const p = state.teams.flatMap(t => t.players).find(x => x.id === f.player.id);
+    if (p && !p.stats?.g && f.player.stats?.g) {
+      p.stats = { ...f.player.stats };
+      p.seasonTeam = f.player.seasonTeam || getTeamById(f.origTeamId)?.short;
+    }
+  });
+}
+
 function loadGameFromStorage() {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!data || !Array.isArray(data.teams)) throw new Error('bad save');
     state = data;
+    repairRoster();
     pendingLotteryState = null;
     selectedSwapSlot = null;
     resetUsedNames();

@@ -237,3 +237,17 @@ body.ui-mode-mobile #hdr-team-name { max-width: 7rem; overflow: hidden; text-ove
 body .stats-scroll { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
 body .stats-scroll table { table-layout: auto; width: max-content; min-width: 100%; }
 body .stats-scroll th, body .stats-scroll td { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
+
+/* 手機版排行：本隊/全聯盟與野手/投手同一行 */
+body.ui-mode-mobile .stats-toolbar { justify-content: flex-start; }
+body.ui-mode-mobile .stats-toolbar > div:first-child { display: contents; }
+body.ui-mode-mobile .stats-toolbar > div:last-child { margin-left: auto; }
+body.ui-mode-mobile .stats-toolbar .qual-btn { order: 3; flex: 1 0 100%; }
+
+/* 寬螢幕：打線成績放在右側空白處 */
+@media (min-width: 768px) {
+  body.ui-mode-mobile .lineup-slot-row .lineup-slot-stats {
+    width: auto !important; margin-left: auto !important; padding-top: 0;
+    border-top: 0; white-space: nowrap !important;
+  }
+}

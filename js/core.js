@@ -194,6 +194,15 @@ function getPosPillStyle(p) {
   return `background: linear-gradient(135deg, ${stops});`;
 }
 
+const TRAIN_POSITIONS = ['C', '1B', '2B', '3B', 'SS', 'OF'];
+const posGroup = pos => (['LF', 'CF', 'RF', 'OF'].includes(pos) ? 'OF' : pos);
+
+// 守位熟練度：0 未學、1 半熟（守備力一半）、2 完全
+function getPosLevel(p, g) {
+  if (posGroup(p.pos) === g) return 2;
+  return p.posLevel?.[g] ?? ((p.subPositions || []).some(sp => posGroup(sp) === g) ? 1 : 0);
+}
+
 function canPlayerPlayDefPos(p, pos) {
   if (!p || p.type !== 'BAT') return false;
   if (pos === 'DH' || p.pos === pos) return true;
@@ -210,13 +219,16 @@ function getEffectiveFielding(p, pos) {
   if (!pos || pos === p.pos || pos === 'DH') return p.field;
   if (pos === 'OF' && ['LF', 'CF', 'RF', 'OF'].includes(p.pos)) return p.field;
   if (['LF', 'CF', 'RF'].includes(pos) && ['LF', 'CF', 'RF'].includes(p.pos)) return Math.max(20, p.field - 8);
+  const level = p.posLevel?.[posGroup(pos)];
+  if (level === 2) return p.field;
+  if (level === 1) return Math.ceil(p.field / 2);
   const matchSub = (p.subPositions || []).find(sp => sp === pos || (pos === 'OF' && ['LF', 'CF', 'RF', 'OF'].includes(sp)) || (['LF', 'CF', 'RF'].includes(pos) && ['LF', 'CF', 'RF'].includes(sp)));
   if (matchSub) {
     if (!p.subPosRatings) p.subPosRatings = {};
     if (typeof p.subPosRatings[matchSub] !== 'number') p.subPosRatings[matchSub] = clamp(p.field - randInt(10, 20), 20, p.field);
     return p.subPosRatings[matchSub];
   }
-  return Math.max(15, p.field - 35);
+  return Math.max(10, Math.round(p.field * 0.3));
 }
 
 function canPitchRole(p, roleType) {
