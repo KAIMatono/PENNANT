@@ -99,7 +99,7 @@ async function init() {
     b.addEventListener('click', () => {
       if (!user) {
         A.signInWithPopup(auth, new A.GoogleAuthProvider())
-          .catch(e => { console.error(e); alert('登入失敗：' + e.code); });
+          .catch(e => { console.error(e); showToast('登入失敗，請改用 Safari 或 Chrome 開啟', 'error'); });
       } else if (!ready) {
         run(reconcile);
       } else {
