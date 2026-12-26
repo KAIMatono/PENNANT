@@ -287,7 +287,26 @@ function checkPlayoffProgression() {
     pf.championship = { name: '日本一 總冠軍賽 (七戰四勝)', homeId: pf.centralFinal.winnerId, awayId: pf.pacificFinal.winnerId, homeWins: 0, awayWins: 0, targetWins: 4, games: [], winnerId: null };
   } else if (state.phase === PHASES.CHAMPIONSHIP && pf.championship.winnerId) {
     const champ = getTeamById(pf.championship.winnerId);
-    state.championsHistory.push({ year: state.year, teamId: champ.id, teamName: champ.name, color: champ.color });
+    const cChampId = pf.cFirstPlaceId || (pf.centralFinal && pf.centralFinal.winnerId);
+    const pChampId = pf.pFirstPlaceId || (pf.pacificFinal && pf.pacificFinal.winnerId);
+    if (!Array.isArray(state.leagueChampionsHistory)) state.leagueChampionsHistory = [];
+    [cChampId, pChampId].forEach(tid => {
+      const lt = tid ? getTeamById(tid) : null;
+      if (lt) {
+        ensureTeamHistoryFields(lt);
+        if (!lt.leagueChampYears.includes(state.year)) lt.leagueChampYears.push(state.year);
+        if (!state.leagueChampionsHistory.some(x => x.year === state.year && x.teamId === lt.id)) {
+          state.leagueChampionsHistory.push({ year: state.year, league: lt.league, teamId: lt.id, teamName: lt.name, color: lt.color });
+        }
+      }
+    });
+    if (champ) {
+      ensureTeamHistoryFields(champ);
+      if (!champ.japanSeriesChampYears.includes(state.year)) champ.japanSeriesChampYears.push(state.year);
+      if (!state.championsHistory.some(x => x.year === state.year && x.teamId === champ.id)) {
+        state.championsHistory.push({ year: state.year, teamId: champ.id, teamName: champ.name, color: champ.color });
+      }
+    }
     settleSeasonRevenue(); setupOffseasonFANotice();
   }
 }

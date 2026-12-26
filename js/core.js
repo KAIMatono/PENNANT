@@ -282,11 +282,33 @@ function createEmptyTeamRecords() {
 }
 function ensureTeamHistoryFields(team) {
   if (!Array.isArray(team.seasonHistory)) team.seasonHistory = [];
+  if (!Array.isArray(team.leagueChampYears)) team.leagueChampYears = [];
+  if (!Array.isArray(team.japanSeriesChampYears)) team.japanSeriesChampYears = [];
   if (!team.records) team.records = createEmptyTeamRecords();
   if (!team.records.batCareer) team.records.batCareer = { h: null, hr: null, rbi: null, sb: null };
   if (!team.records.batSeason) team.records.batSeason = { avg: null, hr: null };
   if (!team.records.pitCareer) team.records.pitCareer = { w: null, so: null, sv: null, hld: null };
   if (!team.records.pitSeason) team.records.pitSeason = { era: null };
+}
+
+function getTeamLeagueChampCount(team) {
+  ensureTeamHistoryFields(team);
+  const yearSet = new Set(team.leagueChampYears);
+  const histCount = team.seasonHistory.filter(h => h && h.isLeagueChamp).length;
+  const historyListCount = (state && Array.isArray(state.leagueChampionsHistory))
+    ? state.leagueChampionsHistory.filter(c => c && c.teamId === team.id).length
+    : 0;
+  return Math.max(yearSet.size, histCount, historyListCount);
+}
+
+function getTeamJapanSeriesCount(team) {
+  ensureTeamHistoryFields(team);
+  const yearSet = new Set(team.japanSeriesChampYears);
+  const histCount = team.seasonHistory.filter(h => h && h.isChampion).length;
+  const historyListCount = (state && Array.isArray(state.championsHistory))
+    ? state.championsHistory.filter(c => c && c.teamId === team.id).length
+    : 0;
+  return Math.max(yearSet.size, histCount, historyListCount);
 }
 
 function updateTeamRecordsWithPlayer(team, p, seasonYear) {
@@ -319,6 +341,9 @@ function updateTeamRecordsWithPlayer(team, p, seasonYear) {
     if (totalSO > 0 && (!rec.pitCareer.so || totalSO > rec.pitCareer.so.value)) rec.pitCareer.so = { name: p.name, value: totalSO, label: `${totalSO} K` };
     if (totalSV > 0 && (!rec.pitCareer.sv || totalSV > rec.pitCareer.sv.value)) rec.pitCareer.sv = { name: p.name, value: totalSV, label: `${totalSV} 救援` };
     if (totalHLD > 0 && (!rec.pitCareer.hld || totalHLD > rec.pitCareer.hld.value)) rec.pitCareer.hld = { name: p.name, value: totalHLD, label: `${totalHLD} 中繼` };
+    if (ss.w > 0 && (!rec.pitSeason.w || ss.w > rec.pitSeason.w.value)) rec.pitSeason.w = { name: p.name, value: ss.w, year: seasonYear, label: `${ss.w} 勝 (${seasonYear})` };
+    if (ss.hld > 0 && (!rec.pitSeason.hld || ss.hld > rec.pitSeason.hld.value)) rec.pitSeason.hld = { name: p.name, value: ss.hld, year: seasonYear, label: `${ss.hld} 中繼 (${seasonYear})` };
+    if (ss.sv > 0 && (!rec.pitSeason.sv || ss.sv > rec.pitSeason.sv.value)) rec.pitSeason.sv = { name: p.name, value: ss.sv, year: seasonYear, label: `${ss.sv} 救援 (${seasonYear})` };
     if (ss.ipOuts >= 90) {
       const m = calcPitMetrics(ss);
       if (!rec.pitSeason.era || m.era < rec.pitSeason.era.value) rec.pitSeason.era = { name: p.name, value: m.era, year: seasonYear, label: `${m.eraStr} (${seasonYear})` };
@@ -355,6 +380,9 @@ function getLiveTeamRecords(team) {
       if (totalSO > 0 && (!rec.pitCareer.so || totalSO > rec.pitCareer.so.value)) rec.pitCareer.so = { name: p.name, value: totalSO, label: `${totalSO} K` };
       if (totalSV > 0 && (!rec.pitCareer.sv || totalSV > rec.pitCareer.sv.value)) rec.pitCareer.sv = { name: p.name, value: totalSV, label: `${totalSV} 救援` };
       if (totalHLD > 0 && (!rec.pitCareer.hld || totalHLD > rec.pitCareer.hld.value)) rec.pitCareer.hld = { name: p.name, value: totalHLD, label: `${totalHLD} 中繼` };
+      if (ss.w > 0 && (!rec.pitSeason.w || ss.w > rec.pitSeason.w.value)) rec.pitSeason.w = { name: p.name, value: ss.w, year: state.year, label: `${ss.w} 勝 (${state.year})` };
+      if (ss.hld > 0 && (!rec.pitSeason.hld || ss.hld > rec.pitSeason.hld.value)) rec.pitSeason.hld = { name: p.name, value: ss.hld, year: state.year, label: `${ss.hld} 中繼 (${state.year})` };
+      if (ss.sv > 0 && (!rec.pitSeason.sv || ss.sv > rec.pitSeason.sv.value)) rec.pitSeason.sv = { name: p.name, value: ss.sv, year: state.year, label: `${ss.sv} 救援 (${state.year})` };
       if (ss.ipOuts >= 90) {
         const m = calcPitMetrics(ss);
         if (!rec.pitSeason.era || m.era < rec.pitSeason.era.value) rec.pitSeason.era = { name: p.name, value: m.era, year: state.year, label: `${m.eraStr} (${state.year})` };

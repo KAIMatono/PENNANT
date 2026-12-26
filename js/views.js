@@ -773,11 +773,158 @@ function renderOffseason() {
 
 
 function renderFinance() {
-  const t = getUserTeam();
-  const payroll = t.players.reduce((sum, p) => sum + p.salary, 0);
-  const cards = [['球隊資金', t.funds], ['年薪總額', payroll], ['扣除年薪後', t.funds - payroll]]
-    .map(([k, n]) => `<div class="pawa-card p-4"><div class="text-xs text-slate-400">${k}</div><div class="text-2xl font-black text-amber-300 tabular-nums">${formatMoney(n)} 萬</div></div>`).join('');
-  const rows = [...t.players].sort((a, b) => b.salary - a.salary)
-    .map(p => `<tr class="border-t border-slate-800"><td class="p-2"><button onclick="openPlayerModal('${p.id}')" class="font-bold hover:text-yellow-300">${p.name}</button></td><td class="p-2">${p.age}歲</td><td class="p-2 text-right tabular-nums">${formatMoney(p.salary)} 萬</td></tr>`).join('');
-  document.getElementById('view-finance').innerHTML = `<div class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${cards}</div><div class="pawa-card p-3 overflow-x-auto"><table class="w-full text-sm">${rows}</table></div></div>`;
+  const team = getUserTeam();
+  ensureTeamHistoryFields(team);
+  const rank = getStandings(team.league).findIndex(t => t.id === team.id) + 1;
+  const totalGames = team.wins + team.losses + team.ties;
+  const pctStr = totalGames > 0 ? (team.wins / (team.wins + team.losses || 1)).toFixed(3).replace(/^0/, '') : '.500';
+  const payroll = team.players.reduce((sum, p) => sum + (p.salary || 0), 0);
+  const firstCount = getFirstRosterCount(team);
+  const diffRuns = (team.runsScored || 0) - (team.runsAllowed || 0);
+  const leagueChampCount = getTeamLeagueChampCount(team);
+  const japanSeriesCount = getTeamJapanSeriesCount(team);
+  const records = getLiveTeamRecords(team);
+
+  const recItems = [
+    ['生涯安打', records.batCareer.h],
+    ['生涯全壘打', records.batCareer.hr],
+    ['生涯打點', records.batCareer.rbi],
+    ['生涯盜壘', records.batCareer.sb],
+    ['單季打擊率', records.batSeason.avg],
+    ['單季全壘打', records.batSeason.hr],
+    ['生涯勝投', records.pitCareer.w],
+    ['生涯奪三振', records.pitCareer.so],
+    ['生涯救援', records.pitCareer.sv],
+    ['生涯中繼', records.pitCareer.hld],
+    ['單季防禦率', records.pitSeason.era],
+    ['單季勝投', records.pitSeason.w],
+    ['單季中繼', records.pitSeason.hld],
+    ['單季救援', records.pitSeason.sv]
+  ];
+
+  const historyRows = [...team.seasonHistory].reverse().map(h => `
+    <tr>
+      <td class="p-2 font-black text-white">${h.year} 年</td>
+      <td class="p-2 tabular-nums">${h.wins}勝${h.losses}敗${h.ties}和</td>
+      <td class="p-2 text-center font-bold text-emerald-300">第 ${h.rank} 名</td>
+      <td class="p-2 text-center">
+        <div class="inline-flex items-center gap-1.5 flex-wrap justify-center">
+          ${h.isLeagueChamp ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-sky-500/20 text-sky-200 border border-sky-400/50">🏅 聯盟優勝</span>` : ''}
+          ${h.isChampion ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-500/20 text-amber-200 border border-amber-400/60">🏆 日本一</span>` : ''}
+          ${(!h.isLeagueChamp && !h.isChampion) ? `<span class="text-slate-500 text-xs">-</span>` : ''}
+        </div>
+      </td>
+    </tr>`).join('');
+
+  document.getElementById('view-finance').innerHTML = `
+    <div class="space-y-4">
+      <div class="pawa-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-14 h-14 rounded-2xl border-2 border-white/20 flex-shrink-0 shadow-lg" style="background:${team.color}"></div>
+            <div class="min-w-0">
+              <h2 class="text-2xl font-black text-white truncate">${team.name}</h2>
+              <p class="text-xs sm:text-sm text-slate-400 font-bold">${team.league} · 主場：${team.city}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="px-3.5 py-2 rounded-xl bg-sky-950/80 border border-sky-400/60 text-sky-200 font-black text-xs sm:text-sm shadow tabular-nums">
+              🏅 聯盟優勝：${leagueChampCount} 次
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-amber-950/80 border border-amber-400/60 text-amber-200 font-black text-xs sm:text-sm shadow tabular-nums">
+              🏆 日本一：${japanSeriesCount} 次
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+          <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5">
+            <div class="text-xs text-slate-400 font-bold">目前戰績 / 排名</div>
+            <div class="text-lg font-black text-white mt-1">${team.wins}勝${team.losses}敗${team.ties}和</div>
+            <div class="text-xs font-bold text-emerald-400 mt-0.5">第 ${rank} 名 · 勝率 ${pctStr}</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5">
+            <div class="text-xs text-slate-400 font-bold">球團資金</div>
+            <div class="text-lg font-black text-amber-300 mt-1">${formatMoney(team.funds)} 萬</div>
+            <div class="text-xs text-slate-400 mt-0.5">團隊薪資 ${formatMoney(payroll)} 萬</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-400 font-bold">陣容人數</span>
+              <button onclick="openRosterListModal()" class="text-xs font-black text-sky-400 hover:text-sky-300">點擊查看 ▸</button>
+            </div>
+            <div class="text-lg font-black text-white mt-1">${team.players.length} / ${TEAM_ROSTER_LIMIT} 人</div>
+            <div class="text-xs font-bold text-blue-400 mt-0.5">一軍登錄 ${firstCount} / ${FIRST_ROSTER_LIMIT}</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5">
+            <div class="text-xs text-slate-400 font-bold">得失分差</div>
+            <div class="text-lg font-black ${diffRuns >= 0 ? 'text-emerald-400' : 'text-red-400'} mt-1">${diffRuns >= 0 ? '+' : ''}${diffRuns}</div>
+            <div class="text-xs text-slate-400 mt-0.5">得 ${team.runsScored || 0} / 失 ${team.runsAllowed || 0}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 pawa-card p-4 space-y-3">
+          <h3 class="font-black text-base text-white">📜 隊史紀錄保持人</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            ${recItems.map(([label, entry]) => `
+              <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                <span class="text-slate-400 font-bold">${label}</span>
+                ${entry ? `<span class="font-black text-amber-300 text-right">${entry.name} · ${entry.label}</span>` : `<span class="text-slate-600 font-bold">尚無紀錄</span>`}
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 pawa-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-black text-base text-white">🗓️ 年度戰績與歷史</h3>
+            <span class="text-xs text-slate-400 tabular-nums">聯盟 ${leagueChampCount} 次 · 日本一 ${japanSeriesCount} 次</span>
+          </div>
+          <div class="overflow-x-auto max-h-80 overflow-y-auto">
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead class="bg-slate-800 text-slate-400 sticky top-0">
+                <tr><th class="p-2">年度</th><th class="p-2">戰績</th><th class="p-2 text-center">排名</th><th class="p-2 text-center">榮譽</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                ${historyRows || `<tr><td colspan="4" class="p-4 text-center text-slate-500">尚未完成完整賽季，完成首季後將自動記錄於此。</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+
+function openRosterListModal() {
+  const team = getUserTeam();
+  const firstIds = getFirstRosterPlayerIds(team);
+  const firstList = team.players.filter(p => firstIds.has(p.id)).sort((a, b) => getPlayerOVR(b) - getPlayerOVR(a));
+  const farmList = team.players.filter(p => !firstIds.has(p.id)).sort((a, b) => getPlayerOVR(b) - getPlayerOVR(a));
+  const renderRows = (list) => list.map(p => `
+    <div class="flex items-center justify-between gap-2 bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-2 text-xs">
+      <div class="min-w-0">
+        <button onclick="closeModal(); openPlayerModal('${p.id}')" class="font-black text-white hover:text-yellow-300 truncate">${p.name}</button>
+        <span class="text-slate-400 ml-1.5">${p.type === 'PIT' ? getPitcherRoleLabel(p) : getUniquePosLabels(p).join('/')} · ${p.age}歲</span>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0 tabular-nums">
+        <span class="text-amber-300 font-bold">${formatMoney(p.salary)}萬</span>
+        <span class="px-1.5 py-0.5 rounded bg-slate-900 text-yellow-300 font-black">OVR ${getPlayerOVR(p)}</span>
+      </div>
+    </div>`).join('') || '<div class="text-xs text-slate-500">無球員</div>';
+
+  openModal(
+    `👥 ${team.name} 陣容名單（${team.players.length} / ${TEAM_ROSTER_LIMIT} 人）`,
+    `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="space-y-2">
+        <div class="text-xs font-black text-emerald-300">一軍登錄（${firstList.length} / ${FIRST_ROSTER_LIMIT}）</div>
+        <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">${renderRows(firstList)}</div>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-black text-sky-300">二軍育成（${farmList.length}）</div>
+        <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">${renderRows(farmList)}</div>
+      </div>
+    </div>`
+  );
 }

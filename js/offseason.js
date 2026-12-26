@@ -768,11 +768,18 @@ function accumulateCareerStats(p) {
 
 function startNextSeason() {
   const champId = state.playoffs && state.playoffs.championship ? state.playoffs.championship.winnerId : null;
+  const cChampId = state.playoffs && (state.playoffs.cFirstPlaceId || (state.playoffs.centralFinal && state.playoffs.centralFinal.winnerId));
+  const pChampId = state.playoffs && (state.playoffs.pFirstPlaceId || (state.playoffs.pacificFinal && state.playoffs.pacificFinal.winnerId));
   state.teams.forEach(t => {
     ensureTeamHistoryFields(t);
     const rank = getStandings(t.league).findIndex(x => x.id === t.id) + 1;
+    const isLeagueChamp = rank === 1 || t.id === cChampId || t.id === pChampId;
+    const isJapanSeriesChamp = t.id === champId;
+    if (isLeagueChamp && !t.leagueChampYears.includes(state.year)) t.leagueChampYears.push(state.year);
+    if (isJapanSeriesChamp && !t.japanSeriesChampYears.includes(state.year)) t.japanSeriesChampYears.push(state.year);
     t.seasonHistory.push({
-      year: state.year, wins: t.wins, losses: t.losses, ties: t.ties, rank, isChampion: t.id === champId
+      year: state.year, wins: t.wins, losses: t.losses, ties: t.ties, rank,
+      isLeagueChamp, isChampion: isJapanSeriesChamp
     });
     t.players.forEach(p => {
       updateTeamRecordsWithPlayer(t, p, state.year);
