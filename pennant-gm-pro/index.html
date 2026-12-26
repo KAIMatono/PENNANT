@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>實況野球 賽季模式模擬器 | Pennant GM Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tailwind.css">
+</head>
+<body class="antialiased">
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-700 fade-in">
+      <div class="bg-gradient-to-r from-[#0a3d91] to-[#1e60d5] px-5 py-3 flex items-center justify-between text-white">
+        <h3 id="modal-title" class="font-black text-lg">系統訊息</h3>
+        <button id="modal-close" class="text-white/80 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
+      </div>
+      <div id="modal-body" class="p-5 text-slate-200 max-h-[75vh] overflow-y-auto"></div>
+      <div id="modal-footer" class="px-5 py-3 bg-slate-950/60 border-t border-slate-800 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 互動式選秀信封抽籤專用視窗 -->
+  <div id="lottery-overlay" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden overflow-y-auto items-start sm:items-center justify-center p-3 sm:p-4 overscroll-contain" style="-webkit-overflow-scrolling: touch;">
+    <div class="bg-slate-900 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col my-auto overflow-hidden border-2 border-yellow-500/80 fade-in">
+      <div class="bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600 px-4 sm:px-5 py-3 text-slate-950 text-center flex-shrink-0">
+        <h3 id="lottery-title" class="font-black text-lg sm:text-xl tracking-wide">✉️ 第一輪指名交涉權抽籤</h3>
+        <p id="lottery-subtitle" class="text-xs font-bold mt-0.5 text-slate-900/90"></p>
+      </div>
+      <div id="lottery-body" class="p-4 sm:p-6 overflow-y-auto flex-1 overscroll-contain text-slate-200 space-y-4 sm:space-y-5" style="-webkit-overflow-scrolling: touch;"></div>
+      <div id="lottery-footer" class="px-4 sm:px-5 py-3 bg-slate-950/70 border-t border-slate-800 flex justify-center gap-3 flex-shrink-0"></div>
+    </div>
+  </div>
+
+  <div id="setup-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="pawa-card max-w-4xl w-full overflow-hidden border-slate-700">
+      <div class="bg-gradient-to-r from-[#082f73] via-[#1d4ed8] to-[#082f73] p-6 sm:p-8 text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-48 h-48 bg-yellow-400/20 rounded-full blur-3xl"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
+          <div>
+            <span class="inline-block bg-yellow-400 text-slate-900 text-xs font-black px-3 py-1 rounded-full mb-2 tracking-wider">PAWAPURO PENNANT PRO</span>
+            <h1 class="text-3xl sm:text-4xl font-black tracking-tight">實況野球 賽季模式模擬器</h1>
+            <p class="text-blue-100 mt-1 text-sm sm:text-base">完整打線安排、投手輪值/中繼/守護神、個人成績追蹤與日職式 FA 王朝經營</p>
+          </div>
+          <button type="button" class="account-btn hidden bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg border border-slate-600">☁️ 登入</button>
+          <div id="continue-save-box" class="hidden">
+            <button onclick="loadGameFromStorage()" class="btn-gold font-black px-5 py-3 rounded-xl shadow-lg text-sm flex items-center gap-2">
+              <span>📂 繼續上次進度</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4">
+            <label class="block text-sm font-bold text-slate-200 mb-2">聯盟規模（每聯盟球隊數）</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="selectLeagueSize(4)" id="size-btn-4" class="league-size-btn px-3 py-2 rounded-lg border font-bold text-sm bg-slate-900 border-slate-700 text-slate-300">4 隊 (共8隊)</button>
+              <button type="button" onclick="selectLeagueSize(5)" id="size-btn-5" class="league-size-btn px-3 py-2 rounded-lg border font-bold text-sm bg-slate-900 border-slate-700 text-slate-300">5 隊 (共10隊)</button>
+              <button type="button" onclick="selectLeagueSize(6)" id="size-btn-6" class="league-size-btn px-3 py-2 rounded-lg border font-bold text-sm bg-blue-600 border-blue-400 text-white shadow">6 隊 (共12隊)</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4">
+            <label class="block text-sm font-bold text-slate-200 mb-2">例行賽場次（每隊）</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="selectSeasonGames(120)" id="games-btn-120" class="season-games-btn px-3 py-2 rounded-lg border font-bold text-sm bg-blue-600 border-blue-400 text-white shadow">120 場</button>
+              <button type="button" onclick="selectSeasonGames(143)" id="games-btn-143" class="season-games-btn px-3 py-2 rounded-lg border font-bold text-sm bg-slate-900 border-slate-700 text-slate-300">143 場</button>
+              <button type="button" onclick="selectSeasonGames(162)" id="games-btn-162" class="season-games-btn px-3 py-2 rounded-lg border font-bold text-sm bg-slate-900 border-slate-700 text-slate-300">162 場</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-200 mb-3">選擇你要執教的球隊（中央聯盟 / 太平洋聯盟）</label>
+          <div id="team-select-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-800">
+          <div class="text-xs text-slate-400">
+            支援自動存檔、Google 登入雲端存檔、一二軍升降、自由打線與牛棚調度、Box Score、全聯盟數據排行榜、季後賽與完整季末作業。
+          </div>
+          <button onclick="startNewGame()" class="btn-gold font-black text-lg px-8 py-3 rounded-xl shadow-lg w-full sm:w-auto">
+            ⚾ 開始全新賽季！
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="game-screen" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md text-white shadow-xl border-b-2 border-yellow-500/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 sm:gap-3">
+            <div class="bg-yellow-400 text-slate-900 font-black px-2.5 py-1 rounded-lg text-xs sm:text-sm shadow">
+              <span id="hdr-year">2026</span>年
+            </div>
+            <div id="hdr-phase" class="bg-blue-900/60 border border-blue-500/40 text-blue-100 font-bold px-2.5 py-1 rounded-lg text-xs sm:text-sm">
+              例行賽
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="hdr-team-dot" class="w-3.5 h-3.5 rounded-full border border-white/60"></span>
+              <span id="hdr-team-name" class="font-black text-sm sm:text-lg tracking-wide">球隊名稱</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm tabular-nums">
+            <div class="bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg">
+              戰績 <span id="hdr-record" class="font-black text-yellow-300">0勝0敗0和</span>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg">
+              排名 <span id="hdr-rank" class="font-black text-emerald-400">-</span>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg">
+              資金 <span id="hdr-funds" class="font-black text-amber-300">0</span> 萬
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div id="sim-buttons-group" class="flex items-center gap-1.5">
+              <button onclick="simulateDays(1)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg border border-slate-600">模擬1日</button>
+              <button onclick="simulateDays(7)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg border border-slate-600">模擬1週</button>
+              <button onclick="simulateDays(30)" class="btn-gold font-black text-xs px-3 py-1.5 rounded-lg">模擬整月</button>
+            </div>
+            <button id="hdr-advance-btn" onclick="advanceOffseasonPhase()" class="hidden btn-emerald font-black text-xs sm:text-sm px-3.5 py-1.5 rounded-lg shadow">
+              進入下階段 ▶
+            </button>
+            <button id="ui-mode-toggle-btn" type="button" onclick="toggleUIMode()" title="切換手機版 / 電腦版介面" class="bg-blue-900/80 hover:bg-blue-800 text-yellow-300 font-black text-xs px-2.5 py-1.5 rounded-lg border border-yellow-400/60 whitespace-nowrap">
+              📱 手機版
+            </button>
+            <button type="button" class="account-btn hidden bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg border border-slate-600">☁️ 登入</button>
+            <button onclick="saveGameToStorage(true)" title="手動存檔" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-2 py-1.5 rounded-lg border border-slate-700">💾</button>
+            <button onclick="confirmResetGame()" title="返回開局" class="bg-red-600/80 hover:bg-red-600 text-white text-xs px-2 py-1.5 rounded-lg">↺</button>
+          </div>
+        </div>
+
+        <nav class="flex items-center gap-1.5 mt-2.5 overflow-x-auto pb-0.5">
+          <button onclick="switchTab('schedule')" id="tab-schedule" class="tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700">🏟️ 賽程與戰績</button>
+          <button onclick="switchTab('lineup')" id="tab-lineup" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700">⚾ 打線安排</button>
+          <button onclick="switchTab('pitching')" id="tab-pitching" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700">🔥 投手陣容</button>
+          <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700">📊 球員成績/排行</button>
+          <button onclick="switchTab('finance')" id="tab-finance" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700">🏢 球團資料</button>
+          <button onclick="switchTab('offseason')" id="tab-offseason" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700">💼 季末作業</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 space-y-4">
+      <div id="budget-warning" class="hidden bg-red-950/80 border-l-4 border-red-500 text-red-200 px-4 py-3 rounded-lg text-sm font-bold">
+        ⚠️ 警告：球隊資金過低或已出現赤字！請在季末減少薪資支出或提升戰績收入。
+      </div>
+      <div id="injury-warning" class="hidden bg-amber-950/80 border-l-4 border-amber-500 text-amber-200 px-4 py-3 rounded-lg text-sm font-bold flex items-center justify-between flex-wrap gap-2">
+        <span id="injury-warning-text"></span>
+        <button onclick="switchTab('lineup')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-3 py-1 rounded-lg">前往陣容調整</button>
+      </div>
+
+      <section id="view-schedule" class="fade-in"></section>
+      <section id="view-lineup" class="hidden fade-in"></section>
+      <section id="view-pitching" class="hidden fade-in"></section>
+      <section id="view-stats" class="hidden fade-in"></section>
+      <section id="view-finance" class="hidden fade-in"></section>
+      <section id="view-offseason" class="hidden fade-in"></section>
+    </main>
+  </div>
+
+<script src="js/core.js"></script>
+<script src="js/players.js"></script>
+<script src="js/season.js"></script>
+<script src="js/offseason.js"></script>
+<script src="js/views.js"></script>
+<script src="js/ui.js"></script>
+<script type="module" src="js/cloud.js"></script>
+</body>
+</html>
