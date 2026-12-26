@@ -1,0 +1,229 @@
+    :root {
+      --pawa-blue: #0a3d91;
+      --pawa-blue-light: #1e60d5;
+      --pawa-gold: #f5b700;
+      --pawa-emerald: #10b981;
+      --pawa-red: #ef4444;
+    }
+    body {
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #0f172a 50%, #111827 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.55rem;
+      height: 1.55rem;
+      border-radius: 0.375rem;
+      font-weight: 900;
+      font-size: 0.8rem;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 2px rgba(0,0,0,0.35);
+      flex-shrink: 0;
+    }
+    .grade-S { background: linear-gradient(135deg, #ff6ec7 0%, #ffb700 100%); border: 1px solid #ffe066; }
+    .grade-A { background: linear-gradient(135deg, #ff3cac 0%, #ff6b9d 100%); }
+    .grade-B { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+    .grade-C { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); }
+    .grade-D { background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%); color: #1f2937; text-shadow: none; }
+    .grade-E { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
+    .grade-F { background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%); }
+    .grade-G { background: linear-gradient(135deg, #64748b 0%, #475569 100%); }
+
+    .traj-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.45rem;
+      height: 1.45rem;
+      border-radius: 9999px;
+      font-weight: 900;
+      font-size: 0.72rem;
+      flex-shrink: 0;
+    }
+    .traj-1 { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
+    .traj-2 { background: #14532d; color: #86efac; border: 1px solid #22c55e; }
+    .traj-3 { background: #713f12; color: #fde047; border: 1px solid #eab308; }
+    .traj-4 { background: #7f1d1d; color: #fca5a5; border: 1px solid #ef4444; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    .pawa-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      border-radius: 1rem;
+      box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+    }
+    .tab-btn { transition: all 0.16s ease; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+      border-color: #60a5fa;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+      color: #fff;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(37, 99, 235, 0.35); }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #facc15 100%);
+      color: #0f172a;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(245, 158, 11, 0.35); }
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #fff;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-emerald:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(16, 185, 129, 0.35); }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .pawa-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 0.45rem;
+      padding: 0.25rem 0.55rem;
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: #0f172a;
+      border: 2px solid rgba(255,255,255,0.85);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.65), 0 2px 3px rgba(0,0,0,0.28);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .pawa-pill:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.35); }
+    .pawa-pill-P   { background: linear-gradient(180deg, #fecdd3 0%, #fda4af 100%); }
+    .pawa-pill-SP  { background: linear-gradient(180deg, #b91c1c 0%, #991b1b 100%); color: #fff; border-color: rgba(254,202,202,0.85); }
+    .pawa-pill-RP  { background: linear-gradient(180deg, #fecdd3 0%, #fda4af 100%); color: #0f172a; }
+    .pawa-pill-C   { background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 100%); }
+    .pawa-pill-IF  { background: linear-gradient(180deg, #fef08a 0%, #facc15 100%); }
+    .pawa-pill-OF  { background: linear-gradient(180deg, #bbf7d0 0%, #4ade80 100%); }
+    .pawa-pill-EMPTY {
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+      color: #92400e;
+      border: 2px dashed #d97706;
+      opacity: 0.72;
+    }
+    .pawa-panel {
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border: 3px solid #1d4ed8;
+      border-radius: 0.75rem;
+      color: #0f172a;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    .pawa-header-bar {
+      background: linear-gradient(180deg, #2563eb 0%, #1e40af 100%);
+      color: #fff;
+      font-weight: 900;
+      padding: 0.3rem 0.75rem;
+      border-radius: 0.45rem;
+      text-align: center;
+      letter-spacing: 0.08em;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+
+    .draft-envelope {
+      position: relative;
+      background: linear-gradient(160deg, #fef9c3 0%, #fef08a 45%, #fde047 100%);
+      border: 3px solid #ca8a04;
+      border-radius: 0.75rem;
+      color: #713f12;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .draft-envelope:hover:not(:disabled) {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 14px 28px rgba(250, 204, 21, 0.35);
+      border-color: #fef08a;
+    }
+    .draft-envelope-win {
+      background: linear-gradient(160deg, #fef08a 0%, #f59e0b 50%, #dc2626 100%);
+      border: 3px solid #fef9c3;
+      color: #fff;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.75);
+      animation: popWin 0.4s ease-out;
+    }
+    .draft-envelope-lose {
+      background: linear-gradient(160deg, #334155 0%, #1e293b 100%);
+      border: 3px solid #64748b;
+      color: #94a3b8;
+      opacity: 0.85;
+    }
+    @keyframes popWin {
+      0% { transform: scale(0.88); }
+      60% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    /* 手機版 / 電腦版排版模式切換（預設依視窗寬度自動初始化，可手動覆寫） */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    body.ui-mode-mobile .overflow-x-auto {
+      overflow-x: visible !important;
+    }
+    body.ui-mode-mobile #game-screen nav {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.375rem;
+      overflow-x: visible !important;
+      padding-bottom: 0;
+    }
+    body.ui-mode-mobile #game-screen nav .tab-btn {
+      width: 100%;
+      text-align: center;
+      padding: 0.45rem 0.25rem;
+      font-size: 0.72rem;
+      white-space: normal;
+      line-height: 1.15;
+    }
+    body.ui-mode-mobile .lineup-slot-row {
+      flex-wrap: wrap !important;
+      overflow-x: visible !important;
+      gap: 0.35rem !important;
+    }
+    body.ui-mode-mobile .lineup-slot-stats {
+      width: 100% !important;
+      margin-left: 0 !important;
+      padding-left: 0 !important;
+      padding-top: 0.25rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.55);
+      white-space: normal !important;
+      font-size: 0.68rem !important;
+    }
+    body.ui-mode-mobile table {
+      table-layout: fixed;
+      width: 100%;
+    }
+    body.ui-mode-mobile th,
+    body.ui-mode-mobile td {
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      padding: 0.35rem 0.28rem !important;
+      font-size: 0.7rem !important;
+    }
+    body.ui-mode-mobile .contract-adjust-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      align-items: center;
+    }
+    body.ui-mode-mobile .contract-adjust-btns button {
+      margin: 0 !important;
+      width: 100%;
+    }
