@@ -134,8 +134,10 @@
               📱 手機版
             </button>
             <button type="button" class="account-btn hidden bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg border border-slate-600">☁️ 登入</button>
-            <button onclick="window.openSlots ? openSlots() : saveGameToStorage(true)" title="手動存檔" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-2 py-1.5 rounded-lg border border-slate-700">💾</button>
+            <div class="hdr-tools">
+              <button onclick="window.openSlots ? openSlots() : saveGameToStorage(true)" title="手動存檔" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-2 py-1.5 rounded-lg border border-slate-700">💾</button>
             <button onclick="confirmResetGame()" title="返回開局" class="bg-red-600/80 hover:bg-red-600 text-white text-xs px-2 py-1.5 rounded-lg">↺</button>
+            </div>
           </div>
         </div>
 

@@ -227,3 +227,13 @@
       margin: 0 !important;
       width: 100%;
     }
+
+/* 右上角的存檔／返回按鈕 */
+.hdr-tools { display: flex; gap: 0.375rem; }
+body.ui-mode-mobile .hdr-tools { position: absolute; top: 0.6rem; right: 0.75rem; }
+body.ui-mode-mobile #hdr-team-name { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 球員卡成績表：手機版也可左右滑動、不換行 */
+body .stats-scroll { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+body .stats-scroll table { table-layout: auto; width: max-content; min-width: 100%; }
+body .stats-scroll th, body .stats-scroll td { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }

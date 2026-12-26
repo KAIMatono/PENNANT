@@ -64,7 +64,7 @@ function openPlayerModal(playerId) {
     }).join('');
 
     statsTableHtml = `
-      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
+      <div class="stats-scroll overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
         <table class="w-full text-xs sm:text-sm text-left tabular-nums">
           <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
             <tr><th class="py-2 px-3">年度</th><th class="py-2 px-3">球隊</th><th class="py-2 px-3 text-right">出賽</th><th class="py-2 px-3 text-right">打擊率</th><th class="py-2 px-3 text-right">全壘打</th><th class="py-2 px-3 text-right">打點</th><th class="py-2 px-3 text-right">盜壘</th><th class="py-2 px-3 text-right">OPS</th></tr>
@@ -107,7 +107,7 @@ function openPlayerModal(playerId) {
     }).join('');
 
     statsTableHtml = `
-      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
+      <div class="stats-scroll overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
         <table class="w-full text-xs sm:text-sm text-left tabular-nums">
           <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
             <tr><th class="py-2 px-3">年度</th><th class="py-2 px-3">球隊</th><th class="py-2 px-3 text-right">登</th><th class="py-2 px-3 text-right">局數</th><th class="py-2 px-3 text-right">防禦率</th><th class="py-2 px-3 text-right">勝</th><th class="py-2 px-3 text-right">敗</th><th class="py-2 px-3 text-right">中繼</th><th class="py-2 px-3 text-right">救援</th><th class="py-2 px-3 text-right">WHIP</th></tr>
