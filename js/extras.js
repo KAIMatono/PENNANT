@@ -82,9 +82,10 @@ function ensureSeasonStars() {
   if (state.starYear === state.year) return;
   state.starYear = state.year;
   const all = state.teams.flatMap(t => t.players).filter(p => p.age >= 21 && p.age <= 33);
+  const starting = new Set(state.teams.flatMap(t => (t.lineup || []).map(s => s.playerId)));
   const boom = (chance, filter, type) => {
     if (Math.random() > chance) return;
-    const pool = all.filter(p => p.boom?.year !== state.year && filter(p));
+    const pool = all.filter(p => p.boom?.year !== state.year && (p.type === 'PIT' || starting.has(p.id)) && filter(p));
     // 能力越高越有機會覺醒
     const weights = pool.map(p => Math.pow(getPlayerOVR(p) / 70, 6));
     let r = Math.random() * weights.reduce((s, w) => s + w, 0);

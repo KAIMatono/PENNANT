@@ -1,6 +1,6 @@
 // ===== 新聞、里程碑、名人堂 =====
 function addNews(tag, text, year = state.year) {
-  state.news = [{ year, tag, text }, ...(state.news || [])].slice(0, 150);
+  state.news = [{ year, tag, text }, ...(state.news || [])].slice(0, 600);
 }
 
 const MILESTONES = {
@@ -73,7 +73,7 @@ settleSeasonRevenue = function () {
   (state.awards || []).find(a => a.year === state.year)?.list.filter(a => a.award.endsWith('MVP'))
     .forEach(a => addNews('獎項', `${a.award}：${a.team} ${a.player}`));
   state.teams.forEach(t => t.players.forEach(p => {
-    if (p.boom?.year !== state.year || !p.stats?.g) return;
+    if (!p.stats?.g || !isMonsterSeason(p)) return;
     const s = p.stats;
     addNews('怪物球季', p.type === 'BAT'
       ? `${t.short} ${p.name}：${s.hr} 轟、${s.rbi} 打點、打擊率 ${calcBatMetrics(s).avgStr}`
@@ -115,14 +115,20 @@ unbox = function (p) {
   unboxHistory(p);
 };
 
+let historyYear = null;
 function openHistory(tab = 'news') {
   const esc = s => String(s).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`);
   const tabBtn = (id, text) => `<button onclick="openHistory('${id}')" class="px-3 py-1.5 rounded-lg text-xs font-black ${tab === id ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">${text}</button>`;
   const hall = (state.hallOfFame || []).filter(e => e.teamId === state.userTeamId).reverse();
+  const source = tab === 'news' ? state.news || [] : hall;
+  const years = [...new Set(source.map(x => x.year))].sort((a, b) => b - a);
+  const year = years.includes(historyYear) ? historyYear : years[0];
+  const picker = years.length ? `<select onchange="historyYear=Number(this.value);openHistory('${tab}')" class="ml-auto bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs font-bold text-white">
+    ${years.map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>${y} 年</option>`).join('')}</select>` : '';
   const body = tab === 'news'
-    ? (state.news || []).map(n => `<div class="border-t border-slate-800 py-1.5 text-sm"><span class="text-xs text-amber-300 font-bold mr-2">${n.year}・${n.tag}</span>${esc(n.text)}</div>`).join('') || '<p class="text-sm text-slate-400">還沒有新聞。</p>'
-    : hall.map(e => `<div class="border-t border-slate-800 py-2 text-sm"><b class="text-amber-300">${esc(e.name)}</b>　${e.year} 年引退（${e.age} 歲）${e.club ? '・名球會' : ''}<div class="text-xs text-slate-400">${e.line}・獎項 ${e.awards} 座</div></div>`).join('') || '<p class="text-sm text-slate-400">名人堂目前還是空的。</p>';
-  openModal('📰 球團新聞與名人堂', `<div class="flex gap-2 mb-2">${tabBtn('news', '新聞')}${tabBtn('hall', '名人堂')}</div>${body}`);
+    ? source.filter(n => n.year === year).map(n => `<div class="border-t border-slate-800 py-1.5 text-sm"><span class="text-xs text-amber-300 font-bold mr-2">${n.year}・${n.tag}</span>${esc(n.text)}</div>`).join('') || '<p class="text-sm text-slate-400">還沒有新聞。</p>'
+    : hall.filter(e => e.year === year).map(e => `<div class="border-t border-slate-800 py-2 text-sm"><b class="text-amber-300">${esc(e.name)}</b>　${e.year} 年引退（${e.age} 歲）${e.club ? '・名球會' : ''}<div class="text-xs text-slate-400">${e.line}・獎項 ${e.awards} 座</div></div>`).join('') || '<p class="text-sm text-slate-400">名人堂目前還是空的。</p>';
+  openModal('📰 球團新聞與名人堂', `<div class="flex gap-2 mb-2">${tabBtn('news', '新聞')}${tabBtn('hall', '名人堂')}${picker}</div>${body}`);
 }
 
 const renderFinanceHistory = renderFinance;
@@ -131,4 +137,31 @@ renderFinance = function () {
   const row = document.getElementById('view-finance').firstElementChild;
   row.classList.replace('grid-cols-2', 'grid-cols-3');
   row.insertAdjacentHTML('beforeend', '<button onclick="openHistory()" class="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black">📰 新聞</button>');
+};
+
+// 成績夠誇張才算怪物球季（以 143 場為基準）
+function monsterStats(type, a, b, rate, qualified, k) {
+  return type === 'BAT'
+    ? a >= 38 * k || b >= 110 * k || (qualified && rate >= 0.35)
+    : a >= 17 * k || b >= 230 * k || (qualified && rate <= 1.6);
+}
+function isMonsterSeason(p) {
+  const games = Math.max(...state.teams.map(t => t.wins + t.losses + t.ties)), k = games / 143, s = p.stats;
+  return p.type === 'BAT'
+    ? monsterStats('BAT', s.hr, s.rbi, s.h / Math.max(1, s.ab), s.pa >= games * 3.1, k)
+    : monsterStats('PIT', s.w, s.so, s.er * 27 / Math.max(1, s.ipOuts), s.ipOuts >= games * 3, k);
+}
+
+// 清掉舊版誤記的怪物球季新聞
+const enterNewsClean = enterGameScreen;
+enterGameScreen = function (...args) {
+  const k = state.seasonGames / 143;
+  state.news = (state.news || []).filter(n => {
+    if (n.tag !== '怪物球季') return true;
+    const bat = n.text.match(/(\d+) 轟、(\d+) 打點、打擊率 (\.?[\d.]+)/);
+    const pit = n.text.match(/(\d+) 勝、(\d+) 次三振、防禦率 ([\d.]+)/);
+    const m = bat || pit;
+    return !m || monsterStats(bat ? 'BAT' : 'PIT', +m[1], +m[2], +m[3], true, k);
+  });
+  enterNewsClean(...args);
 };
