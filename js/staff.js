@@ -40,7 +40,7 @@ function scoutLevels(list) {
   const s = staff().scout;
   const frac = state.phase === PHASES.REGULAR ? (getUserTeam().wins + getUserTeam().losses + getUserTeam().ties) / state.seasonGames : 1;
   const order = [...list].sort((a, b) => specialty(b, s) - specialty(a, s) || (b.origin === s.area) - (a.origin === s.area) || a.id.localeCompare(b.id));
-  const covered = new Set(order.slice(0, 8 + s.star * 7).map(p => p.id));
+  const covered = new Set(order.slice(0, 30 + s.star * 15).map(p => p.id));
   return p => {
     if (!covered.has(p.id)) return 0;
     const sp = specialty(p, s);
@@ -48,15 +48,21 @@ function scoutLevels(list) {
     return frac >= (sp ? 0.2 : 0.4) ? 1 : 0;
   };
 }
+// 球探估值：固定落在實際值附近，開箱後評級可能上下差一階
+function estimate(p, k, level) {
+  const width = level === 2 ? Math.max(3, 7 - staff().scout.star) : 10;
+  const seed = [...(p.id + k)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7);
+  const mid = p[k] + (seed % (width * 2 + 1)) - width;
+  const max = k === 'velocity' ? 165 : 99;
+  return { mid: clamp(mid, 1, max), lo: clamp(mid - width, 1, max), hi: clamp(mid + width, 1, max) };
+}
+const keysOf = p => (p.type === 'BAT' ? BAT_KEYS : PIT_KEYS);
+const noteHtml = (p, level) => `<div class="text-xs text-slate-400">球探短評：${p.scoutNote || '-'}${level && p.gem && staff().scout.star >= 2 ? '　<b class="text-emerald-400">潛力股！</b>' : ''}</div>`;
 function report(p, level) {
-  const width = level === 2 ? Math.max(4, 12 - staff().scout.star * 2) : 22;
-  const seed = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const ranges = level ? (p.type === 'BAT' ? BAT_KEYS : PIT_KEYS).map(([k, label], i) => {
-    const low = p[k] - ((seed + i * 7) % (width + 1)), hi = low + width;
-    return k === 'velocity' ? `${label}${low}～${hi}` : `${label}${grade(low)}～${grade(hi)}`;
-  }).join(' ') : '尚未掌握能力';
-  return `<div class="text-xs text-slate-300 overflow-x-auto whitespace-nowrap">${ranges}</div>
-    <div class="text-xs text-slate-400">球探短評：${level ? p.scoutNote : '資料不足'}${level && p.gem && staff().scout.star >= 2 ? '　<b class="text-emerald-400">潛力股！</b>' : ''}</div>`;
+  return `<div class="text-xs text-slate-300 overflow-x-auto whitespace-nowrap">${keysOf(p).map(([k, label]) => {
+    const e = estimate(p, k, level);
+    return `${label}${k === 'velocity' ? e.mid : grade(e.mid)}`;
+  }).join(' ')}</div>${noteHtml(p, level)}`;
 }
 const prospectHead = p => `<b>${p.name}</b> <span class="text-xs text-slate-400">${p.origin}・${p.age}歲・${getUniquePosLabels(p).join('/')}</span>`;
 
@@ -73,18 +79,44 @@ setupDraftPhase = function () {
   if (state.prospects?.year === state.year && state.offseason.draftPool) state.offseason.draftPool = state.prospects.list;
 };
 
+// 沿用原本的選秀排版：暫時換成「球探眼中」的資料來畫
 const bodyBase = renderOffseasonBody;
 renderOffseasonBody = function () {
   if (state.phase !== PHASES.OFF_DRAFT) return bodyBase();
-  const os = state.offseason, t = getUserTeam(), level = scoutLevels(os.draftPool);
-  const done = os.draftRound > 10 || isTeamDraftDone(t.id);
-  const mine = os.draftPool.filter(p => p.draftedBy === t.id);
-  const keys = p => (p.type === 'BAT' ? BAT_KEYS : PIT_KEYS).map(([k, l]) => `${l}${k === 'velocity' ? p[k] : grade(p[k])}`).join(' ');
-  const left = os.draftPool.filter(p => !p.draftedBy).sort((a, b) => level(b) - level(a));
-  document.getElementById('view-offseason').innerHTML = `<div class="pawa-card p-4 space-y-3">
-    <div class="flex justify-between items-center gap-2"><h3 class="font-black text-white">選秀會 第 ${Math.min(os.draftRound, 10)} 輪</h3>${done ? '<span class="text-xs text-slate-400">指名結束，請進入下階段</span>' : btnHtml('userPassDraft()', '放棄指名')}</div>
-    ${mine.length ? `<div class="bg-emerald-950/50 rounded-lg p-2 text-xs"><div class="font-black text-emerald-300">已指名（開箱）</div>${mine.map(p => `<div class="whitespace-nowrap overflow-x-auto"><b>${p.name}</b> ${keys(p)}</div>`).join('')}</div>` : ''}
-    <div class="space-y-1 max-h-[60vh] overflow-y-auto">${left.map(p => `<div class="flex gap-2 items-center bg-slate-900 border border-slate-800 rounded-lg p-2"><div class="min-w-0 flex-1 text-sm">${prospectHead(p)}${report(p, level(p))}</div>${done ? '' : btnHtml(`userDraftPlayer('${p.id}')`, '指名', 'bg-amber-600')}</div>`).join('')}</div></div>`;
+  const os = state.offseason, real = os.draftPool, level = scoutLevels(real);
+  os.draftPool = real.filter(p => p.draftedBy || level(p) > 0).map(p => {
+    const copy = { ...p, isGenius: p.isGenius && level(p) === 2 };
+    keysOf(p).forEach(([k]) => { copy[k] = estimate(p, k, level(p)).mid; });
+    return copy;
+  });
+  try { bodyBase(); } finally { os.draftPool = real; }
+  const box = document.getElementById('view-offseason');
+  box.querySelectorAll('.grade-badge + span').forEach(el => el.remove());
+  box.querySelectorAll('b.text-yellow-300').forEach(el => { if (el.parentElement.textContent.includes('總評')) el.parentElement.innerHTML = el.parentElement.innerHTML.replace(/ · 總評 <b[^>]*>\d+<\/b>/, ''); });
+  box.querySelectorAll('button[onclick^="userDraftPlayer"]').forEach(btn => {
+    const p = real.find(x => btn.getAttribute('onclick').includes(`'${x.id}'`));
+    if (p) btn.closest('.rounded-xl').firstElementChild.insertAdjacentHTML('beforeend', noteHtml(p, level(p)));
+  });
+  // 右側指名結果：點開看實際數值
+  const t = getUserTeam(), results = os.draftResults[t.id] || [];
+  const panel = [...box.querySelectorAll('h4')].find(h => h.textContent.includes('本隊指名結果'));
+  if (panel) [...panel.nextElementSibling.children].forEach((row, i) => {
+    const p = results[i] && t.players.find(x => x.name === results[i].name);
+    if (!p) return;
+    row.style.cursor = 'pointer';
+    row.onclick = () => openPlayerModal(p.id);
+  });
+};
+
+const cardScout = openPlayerModal;
+openPlayerModal = function (id) {
+  const p = state.phase === PHASES.OFF_DRAFT && state.offseason.draftPool.find(x => x.id === id && !x.draftedBy);
+  if (!p) return cardScout(id);
+  const level = scoutLevels(state.offseason.draftPool)(p);
+  openModal(`球探資料｜${p.name}`, `<div class="mb-2">${prospectHead(p)}</div><div class="grid grid-cols-2 gap-2">${keysOf(p).map(([k, label]) => {
+    const e = estimate(p, k, level);
+    return `<div class="flex justify-between gap-2 bg-slate-800 rounded-lg px-3 py-2 text-sm whitespace-nowrap"><span class="text-slate-400">${label}</span><b>${k === 'velocity' ? '' : grade(e.mid) + ' '}${e.lo}～${e.hi}</b></div>`;
+  }).join('')}</div><div class="mt-2">${noteHtml(p, level)}</div>`);
 };
 
 // ---- 教練團頁面 ----
