@@ -9,7 +9,7 @@ const PIT_KEYS = [['velocity', '球速'], ['control', '控球'], ['stamina', '�
 const grade = v => (v >= 90 ? 'S' : v >= 80 ? 'A' : v >= 70 ? 'B' : v >= 60 ? 'C' : v >= 50 ? 'D' : v >= 40 ? 'E' : 'F');
 
 const gamesPlayed = () => { const t = getUserTeam(); return t.wins + t.losses + t.ties; };
-const deadlineGames = () => Math.floor(setupOrSeasonGames() / 2);
+const deadlineGames = () => { const i = state.dates ? state.dates.findIndex(d => d > `${state.year}-07-31`) : -1; return i > 0 ? i : Math.floor(setupOrSeasonGames() * 0.65); };
 const setupOrSeasonGames = () => state.seasonGames || setupConfig.seasonGames;
 const isOffseason = () => state.phase !== PHASES.REGULAR && Object.entries(PHASES).some(([k, v]) => k.startsWith('OFF') && v === state.phase);
 const marketOpen = () => isOffseason() || (state.phase === PHASES.REGULAR && gamesPlayed() < deadlineGames());
@@ -46,7 +46,7 @@ function openForeignMarket() {
     <span><b>${p.name}</b>（${F_POS[p.pos] || '外野'}・${p.age}歲・合約剩 ${p.contract} 年）</span>
     <button onclick="cutForeign('${p.id}')" class="px-2 py-1 rounded bg-red-600 text-white text-xs font-bold">解約</button></div>`).join('');
   openModal('🌏 洋將市場', `<div class="space-y-3">
-    <p class="text-xs text-slate-400">${marketOpen() ? `登錄期限：球季第 ${deadlineGames()} 場` : '登錄期限已過，休季再開放'}・名額 ${mine.length}/${FOREIGN_LIMIT}・資金 ${formatMoney(getUserTeam().funds)} 萬</p>
+    <p class="text-xs text-slate-400">${marketOpen() ? `登錄期限：7 月 31 日` : '登錄期限已過，休季再開放'}・名額 ${mine.length}/${FOREIGN_LIMIT}・資金 ${formatMoney(getUserTeam().funds)} 萬</p>
     ${marketOpen() ? `<div class="flex flex-wrap gap-2"><select id="f-pos" class="${sel}">${opt(F_POS)}</select><select id="f-band" class="${sel}">${opt(AGE_BANDS)}</select>
       <button onclick="searchForeign()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-black">搜尋（每個位置每年一次）</button></div>` : ''}
     <div id="f-list" class="space-y-2"></div><div>${roster}</div></div>`,

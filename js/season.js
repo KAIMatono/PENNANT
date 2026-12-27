@@ -207,7 +207,7 @@ function simulateSingleGame(home, away, isPlayoff = false) {
     const midP = pickRelieverByRole(team, (isW && diff <= 3) ? 'SU' : (spOuts < 18 ? 'LR' : 'MR'), used);
     if (midP) {
       used.add(midP.id);
-      if (!spDecision && !isPlayoff) { if (isW) midP.stats.w++; if (isL) midP.stats.l++; }
+      if (!spDecision && !isPlayoff) { if (isW) { midP.stats.w++; box.winPitcher = `${midP.name} (${team.short})`; } if (isL) { midP.stats.l++; box.losePitcher = `${midP.name} (${team.short})`; } }
       if (!isPlayoff) { midP.stats.g++; midP.stats.ipOuts += Math.max(3, 24 - spOuts); midP.stats.h += randInt(0, 2); midP.stats.er += Math.max(0, Math.round((ra - spER) * (0.7 + Math.random() * 0.3))); midP.stats.bb += randInt(0, 1); midP.stats.so += randInt(0, 3); if (isW && diff > 0 && diff <= 3) { midP.stats.hld++; box.holdPitchers.push(midP.name); } midP.fatigue = clamp(midP.fatigue + randInt(14, 24), 0, 100); }
     }
     const clRaw = team.closerId ? team.players.find(x => x.id === team.closerId && x.injuryDays === 0) : null;
