@@ -71,7 +71,7 @@ function openPlayerModal(playerId) {
           </thead>
           <tbody class="divide-y divide-slate-800/80">
             ${pastRows}
-            <tr class="text-white"><td class="py-2 px-3 font-black whitespace-nowrap">${state.year} (本季)</td><td class="py-2 px-3 text-slate-400 whitespace-nowrap">${team.short || team.name}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.g || 0}</td><td class="py-2 px-3 text-right text-emerald-400 font-bold whitespace-nowrap">${m.avgStr}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${s.hr || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.rbi || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.sb || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${m.opsStr}</td></tr>
+            <tr class="text-white"><td class="py-2 px-3 font-black whitespace-nowrap">${state.year} (本季)</td><td class="py-2 px-3 text-slate-400 whitespace-nowrap">${p.seasonTeam || team.short || team.name}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.g || 0}</td><td class="py-2 px-3 text-right text-emerald-400 font-bold whitespace-nowrap">${m.avgStr}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${s.hr || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.rbi || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.sb || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${m.opsStr}</td></tr>
             <tr class="bg-slate-900/70 text-amber-300 font-black"><td class="py-2 px-3 whitespace-nowrap">生涯合計</td><td class="py-2 px-3 whitespace-nowrap"></td><td class="py-2 px-3 text-right whitespace-nowrap">${totalG}</td><td class="py-2 px-3 text-right whitespace-nowrap">${careerAvg}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalHR}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalRBI}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalSB}</td><td class="py-2 px-3 text-right whitespace-nowrap">${careerOps}</td></tr>
           </tbody>
         </table>
@@ -114,7 +114,7 @@ function openPlayerModal(playerId) {
           </thead>
           <tbody class="divide-y divide-slate-800/80">
             ${pastRows}
-            <tr class="text-white"><td class="py-2 px-3 font-black">${state.year} (本季)</td><td class="py-2 px-3 text-slate-400">${team.short || team.name}</td><td class="py-2 px-3 text-right">${s.g || 0}</td><td class="py-2 px-3 text-right">${m.ipStr}</td><td class="py-2 px-3 text-right text-cyan-400 font-bold">${m.eraStr}</td><td class="py-2 px-3 text-right">${s.w || 0}</td><td class="py-2 px-3 text-right">${s.l || 0}</td><td class="py-2 px-3 text-right">${s.hld || 0}</td><td class="py-2 px-3 text-right text-pink-400 font-bold">${s.sv || 0}</td><td class="py-2 px-3 text-right">${m.whipStr}</td></tr>
+            <tr class="text-white"><td class="py-2 px-3 font-black">${state.year} (本季)</td><td class="py-2 px-3 text-slate-400">${p.seasonTeam || team.short || team.name}</td><td class="py-2 px-3 text-right">${s.g || 0}</td><td class="py-2 px-3 text-right">${m.ipStr}</td><td class="py-2 px-3 text-right text-cyan-400 font-bold">${m.eraStr}</td><td class="py-2 px-3 text-right">${s.w || 0}</td><td class="py-2 px-3 text-right">${s.l || 0}</td><td class="py-2 px-3 text-right">${s.hld || 0}</td><td class="py-2 px-3 text-right text-pink-400 font-bold">${s.sv || 0}</td><td class="py-2 px-3 text-right">${m.whipStr}</td></tr>
             <tr class="bg-slate-900/70 text-amber-300 font-black"><td class="py-2 px-3">生涯合計</td><td class="py-2 px-3"></td><td class="py-2 px-3 text-right">${totalG}</td><td class="py-2 px-3 text-right">${formatIP(totalOuts)}</td><td class="py-2 px-3 text-right">${careerERA}</td><td class="py-2 px-3 text-right">${totalW}</td><td class="py-2 px-3 text-right">${totalL}</td><td class="py-2 px-3 text-right">${totalHLD}</td><td class="py-2 px-3 text-right">${totalSV}</td><td class="py-2 px-3 text-right">${careerWHIP}</td></tr>
           </tbody>
         </table>
@@ -143,6 +143,7 @@ function openPlayerModal(playerId) {
       </div>
       <div class="space-y-2">
         <div class="text-sm font-black text-white flex items-center gap-1.5"><span>📜</span><span>歷年成績與生涯統計</span></div>
+        ${(p.awards || []).length ? `<div class="flex flex-wrap gap-1.5">${p.awards.map(a => `<span class="text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded px-2 py-0.5">${a.year} ${a.name}</span>`).join('')}</div>` : ''}
         ${statsTableHtml}
       </div>
     </div>`;
@@ -255,13 +256,23 @@ function repairRoster() {
   const os = state.offseason;
   if (!os) return;
   if (Array.isArray(os.trainingOrderIds)) os.trainingOrderIds = [...new Set(os.trainingOrderIds)];
-  if (state.phase === PHASES.REGULAR) return;
+  // 依 FA／戰力外紀錄，把成績的球隊改回原球隊
+  const players = state.teams.flatMap(t => t.players);
+  const offseason = Object.entries(PHASES).some(([k, v]) => k.startsWith('OFF') && v === state.phase);
   (os.faPool || []).filter(f => f.signed).forEach(f => {
-    const p = state.teams.flatMap(t => t.players).find(x => x.id === f.player.id);
-    if (p && !p.stats?.g && f.player.stats?.g) {
-      p.stats = { ...f.player.stats };
-      p.seasonTeam = f.player.seasonTeam || getTeamById(f.origTeamId)?.short;
+    const p = players.find(x => x.id === f.player.id);
+    const orig = getTeamById(f.origTeamId)?.short;
+    if (!p || !orig) return;
+    if (offseason) {
+      p.seasonTeam = orig;
+      if (!p.stats?.g && f.player.stats?.g) p.stats = { ...f.player.stats };
+    } else {
+      const last = (p.history || []).find(h => h.year === state.year - 1);
+      if (last) last.teamShort = orig;
     }
+  });
+  if (offseason) players.forEach(p => {
+    if (!p.seasonTeam && p.prevTeamId) p.seasonTeam = getTeamById(p.prevTeamId)?.short;
   });
 }
 

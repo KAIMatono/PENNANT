@@ -583,7 +583,7 @@ function signFAPlayer(playerId) {
 function processAIFASigning() {
   state.offseason.faPool.forEach(f => {
     if (f.signed) return;
-    const ai = state.teams.find(t => t.id !== state.userTeamId && canAddPlayerToTeam(t, 1) && t.funds >= f.askSalary + f.compMoney);
+    const ai = aiPickTeam(f);
     if (ai) {
       ai.funds -= (f.askSalary + f.compMoney);
       const orig = getTeamById(f.origTeamId);
@@ -828,6 +828,7 @@ function startNextSeason() {
     autoOptimizeTeam(t);
   });
   generateSchedule();
+  aiPrepareSeason();
   saveGameToStorage(false);
   switchTab('schedule');
   showToast(`${state.year} 年新賽季開始！`, 'success');

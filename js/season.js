@@ -146,11 +146,14 @@ function pickRelieverByRole(team, preferredRole, excludeIds) {
 
 function simulateSingleGame(home, away, isPlayoff = false) {
   const env = state.leagueEnv || { runBase: 3.68, hitMod: -0.002, hrMod: 0.96, bbRate: 0.078, label: '投打均衡' };
+  ensureSeasonStars();
   const hSP = pickStartingPitcher(home), aSP = pickStartingPitcher(away);
-  const calcOff = (t) => { let s = 0, c = 0; t.lineup.forEach(sl => { const p = t.players.find(x => x.id === sl.playerId); if (p) { s += (p.meet * 0.52 + p.power * 0.48) * getCondObj(p.condition).mod; c++; } }); return c ? s / c : 50; };
-  const calcDef = (t) => { let s = 0, c = 0; t.lineup.forEach(sl => { const p = t.players.find(x => x.id === sl.playerId); if (p) { s += getEffectiveFielding(p, sl.defPos) * 0.5 + (p.catch ?? p.field) * 0.5; c++; } }); return c ? s / c : 50; };
-  const hPitR = hSP ? getEffectivePitcherOVR(hSP, 'SP') * getCondObj(hSP.condition).mod * (1 - hSP.fatigue * 0.002) : 50;
-  const aPitR = aSP ? getEffectivePitcherOVR(aSP, 'SP') * getCondObj(aSP.condition).mod * (1 - aSP.fatigue * 0.002) : 50;
+  const hLineup = gameLineup(home, isPlayoff), aLineup = gameLineup(away, isPlayoff);
+  const lineupOf = t => (t === home ? hLineup : aLineup);
+  const calcOff = (t) => { let s = 0, c = 0; lineupOf(t).forEach(sl => { const p = t.players.find(x => x.id === sl.playerId); if (p) { s += (p.meet * 0.52 + p.power * 0.48) * getCondObj(p.condition).mod; c++; } }); return c ? s / c : 50; };
+  const calcDef = (t) => { let s = 0, c = 0; lineupOf(t).forEach(sl => { const p = t.players.find(x => x.id === sl.playerId); if (p) { s += getEffectiveFielding(p, sl.defPos) * 0.5 + (p.catch ?? p.field) * 0.5; c++; } }); return c ? s / c : 50; };
+  const hPitR = hSP ? getEffectivePitcherOVR(hSP, 'SP') * getCondObj(hSP.condition).mod * (1 - hSP.fatigue * 0.002) + (boomOf(hSP) ? 10 + hSP.boom.v * 8 : 0) + (hSP.adapt || 0) * 8 : 50;
+  const aPitR = aSP ? getEffectivePitcherOVR(aSP, 'SP') * getCondObj(aSP.condition).mod * (1 - aSP.fatigue * 0.002) + (boomOf(aSP) ? 10 + aSP.boom.v * 8 : 0) + (aSP.adapt || 0) * 8 : 50;
   const hExp = clamp(env.runBase + 0.08 + (calcOff(home) - aPitR) * 0.032 - (calcDef(away) - 55) * 0.014, 1.5, 7.6);
   const aExp = clamp(env.runBase - 0.06 + (calcOff(away) - hPitR) * 0.032 - (calcDef(home) - 55) * 0.014, 1.4, 7.4);
   const sampleRuns = (exp) => { const L = Math.exp(-clamp(exp, 0.5, 9.5)); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L && k < 18); return k - 1; };
@@ -166,18 +169,21 @@ function simulateSingleGame(home, away, isPlayoff = false) {
     const used = new Set(sp ? [sp.id] : []);
     const oppPitFactor = oppSP ? clamp((oppSP.control + oppSP.breaking) / 2, 30, 99) : 55;
     let rem = rf;
-    team.lineup.forEach((slot, idx) => {
+    lineupOf(team).forEach((slot, idx) => {
       const p = team.players.find(x => x.id === slot.playerId);
       if (!p || p.injuryDays > 0) return;
       const pa = idx < 5 ? randInt(3, 5) : randInt(3, 4);
-      const hitP = clamp(0.188 + env.hitMod + p.meet * getCondObj(p.condition).mod * 0.00115 - (oppPitFactor - 55) * 0.00055, 0.145, 0.335);
+      const hitP = clamp(0.188 + env.hitMod + p.meet * getCondObj(p.condition).mod * 0.00115 - (oppPitFactor - 55) * 0.00055, 0.145, 0.335)
+        + (boomOf(p)?.type === 'hit' ? 0.035 + p.boom.v * 0.035 : 0) + (p.adapt || 0) * 0.025;
       let ab = 0, h = 0, d = 0, t = 0, hr = 0, rbi = 0, r = 0, bb = 0, so = 0, sb = 0;
       for (let i = 0; i < pa; i++) {
         if (Math.random() < env.bbRate) { bb++; continue; }
         ab++;
         if (Math.random() < hitP) {
           h++;
-          const hrProb = clamp((p.power * 0.00115 + (p.traj - 1) * 0.011) * env.hrMod, 0.008, 0.115);
+          const elite = p.traj >= 3 ? Math.max(0, p.power - 80) * 0.003 : 0;
+          const hrProb = clamp(clamp((p.power * 0.00115 + (p.traj - 1) * 0.011 + elite) * env.hrMod * (1 + (p.adapt || 0) * 0.25), 0.008, 0.18)
+            * (boomOf(p)?.type === 'slug' ? 1.6 + p.boom.v * 0.8 : 1), 0.008, 0.38);
           if (Math.random() < hrProb) {
             hr++; r++; rbi += Math.min(Math.max(1, rem), randInt(1, 3)); rem = Math.max(0, rem - 1); box.homeRuns.push(`${p.name} (${team.short})`);
           } else {
@@ -190,21 +196,25 @@ function simulateSingleGame(home, away, isPlayoff = false) {
       if (rem > 0 && Math.random() < 0.22) { r++; rem--; }
       if (!isPlayoff) { p.stats.g++; p.stats.pa += pa; p.stats.ab += ab; p.stats.h += h; p.stats.d += d; p.stats.t += t; p.stats.hr += hr; p.stats.rbi += rbi; p.stats.r += r; p.stats.bb += bb; p.stats.so += so; p.stats.sb += sb; checkInjury(p, team.id === state.userTeamId); }
     });
-    const spOuts = clamp(randInt(15, 21), 12, 24), spER = Math.min(ra, Math.round(ra * (0.78 + Math.random() * 0.22)));
+    const ace = !!boomOf(sp);
+    const spDecision = Math.random() < (ace ? 0.92 : 0.72);
+    const spOuts = ace ? randInt(19, 24) : randInt(15, 21), spER = Math.min(ra, Math.round(ra * (spOuts / 27) * (0.75 + Math.random() * 0.5) * (ace ? 0.55 : 1)));
     if (sp) {
-      if (!isPlayoff) { sp.stats.g++; sp.stats.gs++; sp.stats.ipOuts += spOuts; sp.stats.h += clamp(spER + randInt(2, 5), 2, 10); sp.stats.er += spER; sp.stats.bb += randInt(0, 3); sp.stats.so += clamp(Math.round(sp.breaking * 0.05) + randInt(1, 5), 1, 11); if (isW) sp.stats.w++; if (isL) sp.stats.l++; sp.fatigue = clamp(sp.fatigue + randInt(28, 42), 0, 100); checkInjury(sp, team.id === state.userTeamId); }
+      if (!isPlayoff) { sp.stats.g++; sp.stats.gs++; sp.stats.ipOuts += spOuts; sp.stats.h += clamp(spER + randInt(2, 5) - (ace ? 1 : 0), 1, 10); sp.stats.er += spER; sp.stats.bb += randInt(0, 3); sp.stats.so += clamp(Math.round(sp.breaking * 0.05) + randInt(1, 5) + (ace ? 2 + Math.round(sp.boom.v * 3) : 0), 1, ace ? 16 : 11); if (spDecision) { if (isW) sp.stats.w++; if (isL) sp.stats.l++; } sp.fatigue = clamp(sp.fatigue + randInt(28, 42), 0, 100); checkInjury(sp, team.id === state.userTeamId); }
       if (isW) box.winPitcher = `${sp.name} (${team.short})`; if (isL) box.losePitcher = `${sp.name} (${team.short})`;
     }
     const diff = rf - ra;
     const midP = pickRelieverByRole(team, (isW && diff <= 3) ? 'SU' : (spOuts < 18 ? 'LR' : 'MR'), used);
     if (midP) {
       used.add(midP.id);
-      if (!isPlayoff) { midP.stats.g++; midP.stats.ipOuts += Math.max(3, 24 - spOuts); midP.stats.h += randInt(0, 2); midP.stats.er += Math.min(Math.max(0, ra - spER), randInt(0, 1)); midP.stats.bb += randInt(0, 1); midP.stats.so += randInt(0, 3); if (isW && diff > 0 && diff <= 3) { midP.stats.hld++; box.holdPitchers.push(midP.name); } midP.fatigue = clamp(midP.fatigue + randInt(14, 24), 0, 100); }
+      if (!spDecision && !isPlayoff) { if (isW) midP.stats.w++; if (isL) midP.stats.l++; }
+      if (!isPlayoff) { midP.stats.g++; midP.stats.ipOuts += Math.max(3, 24 - spOuts); midP.stats.h += randInt(0, 2); midP.stats.er += Math.max(0, Math.round((ra - spER) * (0.7 + Math.random() * 0.3))); midP.stats.bb += randInt(0, 1); midP.stats.so += randInt(0, 3); if (isW && diff > 0 && diff <= 3) { midP.stats.hld++; box.holdPitchers.push(midP.name); } midP.fatigue = clamp(midP.fatigue + randInt(14, 24), 0, 100); }
     }
-    const clP = team.closerId ? team.players.find(x => x.id === team.closerId && x.injuryDays === 0) : null;
+    const clRaw = team.closerId ? team.players.find(x => x.id === team.closerId && x.injuryDays === 0) : null;
+    const clP = clRaw && clRaw.fatigue < 60 && Math.random() < 0.72 ? clRaw : null;
     if (isW && diff >= 1 && diff <= 3 && clP && !used.has(clP.id)) {
       if (!isPlayoff) {
-        const clER = Math.min(Math.max(0, ra - spER), Math.random() < 0.25 ? 1 : 0);
+        const clER = Math.random() < 0.12 ? 1 : 0;
         const clH = clamp(clER + (Math.random() < 0.35 ? 1 : 0), 0, 2);
         const clBB = Math.random() < 0.22 ? 1 : 0;
         clP.stats.g++; clP.stats.ipOuts += 3; clP.stats.h += clH; clP.stats.er += clER; clP.stats.bb += clBB; clP.stats.so += randInt(0, 2); clP.stats.sv++;
@@ -313,6 +323,7 @@ function checkPlayoffProgression() {
 
 function settleSeasonRevenue() {
   state.teams.forEach(t => t.players.forEach(p => { p.seasonTeam = t.short; }));
+  computeAwards();
   const champId = state.playoffs.championship.winnerId;
   state.teams.forEach(t => {
     const rank = getStandings(t.league).findIndex(x => x.id === t.id) + 1;

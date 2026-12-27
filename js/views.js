@@ -959,3 +959,10 @@ function openRosterListModal() {
     </div>`
   );
 }
+
+const renderFinanceBase = renderFinance;
+renderFinance = function () {
+  renderFinanceBase();
+  const html = awardsTableHtml();
+  if (html) document.getElementById('view-finance').insertAdjacentHTML('beforeend', `<div class="pawa-card p-4 mt-4">${html}</div>`);
+};
