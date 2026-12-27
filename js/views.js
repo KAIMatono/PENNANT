@@ -83,7 +83,7 @@ function renderLineup() {
               </select>
               <span class="text-sm leading-none flex-shrink-0" title="${cond.label}">${cond.emoji}</span>
               ${starterAbilities(p)}
-              <div class="lineup-slot-stats ml-auto text-[11px] font-black text-slate-700 tabular-nums whitespace-nowrap pl-1">${m.avgStr} / ${p.stats.hr}轟 / ${p.stats.rbi}打點 / ${p.stats.sb}盜 / 攻擊指數 ${m.opsStr}</div>
+              <div class="lineup-slot-stats ml-auto text-[11px] font-black text-slate-700 tabular-nums whitespace-nowrap pl-1">${m.avgStr} / ${p.stats.h || 0}安 / ${p.stats.hr}轟 / ${p.stats.rbi}打點 / ${p.stats.sb}盜 / OPS ${m.opsStr}</div>
             </div>`;
           }).join('')}
         </div>
