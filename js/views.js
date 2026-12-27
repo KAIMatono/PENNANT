@@ -390,7 +390,7 @@ function renderStats() {
         <table class="w-full text-xs sm:text-sm text-left tabular-nums">
           <thead class="bg-slate-800 text-slate-400">
             ${statsType === 'BAT'
-              ? `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">PA</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('avg')">打擊率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('hr')">全壘打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('rbi')">打點</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('ops')">OPS</th></tr>`
+              ? `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">PA</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('avg')">打擊率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('h')">安打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('hr')">全壘打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('rbi')">打點</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('ops')">OPS</th></tr>`
               : `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">IP</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('era')">防禦率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('w')">勝投</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('sv')">救援</th><th class="p-2">WHIP</th></tr>`}
           </thead>
           <tbody class="divide-y divide-slate-800">
@@ -408,7 +408,7 @@ function renderStats() {
                   <td class="p-2">${p.teamName}</td>
                   <td class="p-2 text-slate-300">${p.stats.pa || 0}</td>
                   <td class="p-2 text-emerald-400 font-black">${m.avgStr}</td>
-                  <td class="p-2 text-orange-400">${p.stats.hr || 0}</td>
+                  <td class="p-2">${p.stats.h || 0}</td><td class="p-2 text-orange-400">${p.stats.hr || 0}</td>
                   <td class="p-2">${p.stats.rbi || 0}</td>
                   <td class="p-2">${m.opsStr}</td>
                 </tr>`;
@@ -960,9 +960,4 @@ function openRosterListModal() {
   );
 }
 
-const renderFinanceBase = renderFinance;
-renderFinance = function () {
-  renderFinanceBase();
-  const html = awardsTableHtml();
-  if (html) document.getElementById('view-finance').insertAdjacentHTML('beforeend', `<div class="pawa-card p-4 mt-4">${html}</div>`);
-};
+

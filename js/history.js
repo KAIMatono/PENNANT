@@ -30,7 +30,7 @@ function checkMilestones() {
 
 function retireCeremony(t, p) {
   const awards = (p.awards || []).length;
-  const great = isMeikyukai(p) || awards >= 2 || careerTotal(p, 'h') >= 800 || careerTotal(p, 'hr') >= 150
+  const great = isMeikyukai(p) || awards >= 4 || careerTotal(p, 'h') >= 800 || careerTotal(p, 'hr') >= 150
     || careerTotal(p, 'w') >= 60 || careerTotal(p, 'sv') >= 100;
   if (!great) return null;
   const line = p.type === 'BAT'
