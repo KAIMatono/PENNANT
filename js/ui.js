@@ -31,10 +31,10 @@ function openPlayerModal(playerId) {
   if (p.type === 'BAT') {
     const s = p.stats || emptyBatStats();
     const m = calcBatMetrics(s);
-    const totalH = (cs.h || 0) + (s.h || 0);
     const totalAB = (cs.ab || 0) + (s.ab || 0);
     const totalD = (cs.d || 0) + (s.d || 0);
     const totalT = (cs.t || 0) + (s.t || 0);
+    const totalH = (cs.h || 0) + (s.h || 0);
     const totalHR = (cs.hr || 0) + (s.hr || 0);
     const totalRBI = (cs.rbi || 0) + (s.rbi || 0);
     const totalSB = (cs.sb || 0) + (s.sb || 0);
@@ -60,19 +60,19 @@ function openPlayerModal(playerId) {
 
     const pastRows = allRows.map(h => {
       const hm = calcBatMetrics(h.stats || emptyBatStats());
-      return `<tr class="text-slate-200"><td class="py-2 px-3 font-bold whitespace-nowrap">${h.year}</td><td class="py-2 px-3 text-slate-400 whitespace-nowrap">${h.teamShort || '-'}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.g || 0}</td><td class="py-2 px-3 text-right text-emerald-400 font-bold whitespace-nowrap">${hm.avgStr}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${h.stats?.hr || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.rbi || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.sb || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${hm.opsStr}</td></tr>`;
+      return `<tr class="text-slate-200"><td class="py-2 px-3 font-bold whitespace-nowrap">${h.year}</td><td class="py-2 px-3 text-slate-400 whitespace-nowrap">${h.teamShort || '-'}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.g || 0}</td><td class="py-2 px-3 text-right text-emerald-400 font-bold whitespace-nowrap">${hm.avgStr}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${h.stats?.h || 0}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${h.stats?.hr || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.rbi || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${h.stats?.sb || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${hm.opsStr}</td></tr>`;
     }).join('');
 
     statsTableHtml = `
       <div class="stats-scroll overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
         <table class="w-full text-xs sm:text-sm text-left tabular-nums">
           <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
-            <tr><th class="py-2 px-3">年度</th><th class="py-2 px-3">球隊</th><th class="py-2 px-3 text-right">出賽</th><th class="py-2 px-3 text-right">打擊率</th><th class="py-2 px-3 text-right">全壘打</th><th class="py-2 px-3 text-right">打點</th><th class="py-2 px-3 text-right">盜壘</th><th class="py-2 px-3 text-right">OPS</th></tr>
+            <tr><th class="py-2 px-3">年度</th><th class="py-2 px-3">球隊</th><th class="py-2 px-3 text-right">出賽</th><th class="py-2 px-3 text-right">打擊率</th><th class="py-2 px-3 text-right">安打</th><th class="py-2 px-3 text-right">全壘打</th><th class="py-2 px-3 text-right">打點</th><th class="py-2 px-3 text-right">盜壘</th><th class="py-2 px-3 text-right">OPS</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-800/80">
             ${pastRows}
-            <tr class="text-white"><td class="py-2 px-3 font-black whitespace-nowrap">${state.year} (本季)</td><td class="py-2 px-3 text-slate-400 whitespace-nowrap">${p.seasonTeam || team.short || team.name}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.g || 0}</td><td class="py-2 px-3 text-right text-emerald-400 font-bold whitespace-nowrap">${m.avgStr}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${s.hr || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.rbi || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.sb || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${m.opsStr}</td></tr>
-            <tr class="bg-slate-900/70 text-amber-300 font-black"><td class="py-2 px-3 whitespace-nowrap">生涯合計</td><td class="py-2 px-3 whitespace-nowrap"></td><td class="py-2 px-3 text-right whitespace-nowrap">${totalG}</td><td class="py-2 px-3 text-right whitespace-nowrap">${careerAvg}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalHR}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalRBI}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalSB}</td><td class="py-2 px-3 text-right whitespace-nowrap">${careerOps}</td></tr>
+            <tr class="text-white"><td class="py-2 px-3 font-black whitespace-nowrap">${state.year} (本季)</td><td class="py-2 px-3 text-slate-400 whitespace-nowrap">${p.seasonTeam || team.short || team.name}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.g || 0}</td><td class="py-2 px-3 text-right text-emerald-400 font-bold whitespace-nowrap">${m.avgStr}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${s.h || 0}</td><td class="py-2 px-3 text-right text-orange-400 font-bold whitespace-nowrap">${s.hr || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.rbi || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${s.sb || 0}</td><td class="py-2 px-3 text-right whitespace-nowrap">${m.opsStr}</td></tr>
+            <tr class="bg-slate-900/70 text-amber-300 font-black"><td class="py-2 px-3 whitespace-nowrap">生涯合計</td><td class="py-2 px-3 whitespace-nowrap"></td><td class="py-2 px-3 text-right whitespace-nowrap">${totalG}</td><td class="py-2 px-3 text-right whitespace-nowrap">${careerAvg}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalH}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalHR}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalRBI}</td><td class="py-2 px-3 text-right whitespace-nowrap">${totalSB}</td><td class="py-2 px-3 text-right whitespace-nowrap">${careerOps}</td></tr>
           </tbody>
         </table>
       </div>`;
