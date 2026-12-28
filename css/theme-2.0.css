@@ -1,156 +1,50 @@
-/* Pennant GM Pro 2.0 — visual-only theme layer
-   Intentionally does not alter markup, handlers, game state, or data logic. */
-:root {
-  --pgm-navy: #142238;
-  --pgm-navy-2: #1d304b;
-  --pgm-red: #b83a3a;
-  --pgm-gold: #d9ac54;
-  --pgm-paper: #f3f5f7;
-  --pgm-white: #ffffff;
-  --pgm-ink: #1e293b;
-  --pgm-muted: #64748b;
-  --pgm-line: #dbe1e8;
-  --pgm-shadow: 0 8px 24px rgba(20, 34, 56, .08);
-}
-
-html, body { min-height: 100%; }
-body {
-  font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
-  background: var(--pgm-paper) !important;
-  color: var(--pgm-ink) !important;
-}
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
-  background: radial-gradient(circle at 8% 0%, rgba(217,172,84,.10), transparent 28%),
-              linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
-}
-
-/* Opening / season setup */
-#setup-screen { padding: clamp(12px, 3vw, 32px) !important; }
-#setup-screen > .pawa-card {
-  background: #fff !important; color: var(--pgm-ink) !important;
-  border: 1px solid #d7dee7 !important; border-radius: 20px !important;
-  box-shadow: 0 24px 70px rgba(20,34,56,.16) !important;
-}
-#setup-screen > .pawa-card > div:first-child {
-  background: linear-gradient(115deg, #101d32 0%, #1b304c 58%, #263e5c 100%) !important;
-  border-bottom: 4px solid var(--pgm-gold);
-}
-#setup-screen h1 { letter-spacing: -.035em; }
-#setup-screen .pawa-card > div:nth-child(2) { background: #fff !important; }
-#setup-screen label { color: #26364b !important; }
-#setup-screen .bg-slate-800\/70 {
-  background: #f7f9fb !important; border-color: var(--pgm-line) !important;
-  border-radius: 14px !important;
-}
-#setup-screen #team-select-grid > * {
-  border-radius: 12px;
-}
-
-/* Game masthead and navigation */
-#game-screen > header {
-  background: rgba(16,29,50,.97) !important;
-  border-bottom: 3px solid var(--pgm-gold) !important;
-  box-shadow: 0 8px 24px rgba(15,23,42,.16) !important;
-}
-#game-screen > header .bg-yellow-400 {
-  background: var(--pgm-gold) !important; color: #172338 !important;
-}
-#game-screen > header .bg-slate-800\/90 {
-  background: rgba(255,255,255,.09) !important;
-  border-color: rgba(255,255,255,.15) !important;
-}
-#game-screen nav { gap: 6px !important; }
-#game-screen nav .tab-btn {
-  border: 1px solid rgba(255,255,255,.13) !important;
-  background: rgba(255,255,255,.07) !important;
-  color: #dbe4ef !important; border-radius: 8px !important;
-  transition: background .16s ease, border-color .16s ease, transform .16s ease;
-}
-#game-screen nav .tab-btn:hover { background: rgba(255,255,255,.14) !important; }
-#game-screen nav .tab-btn.active {
-  background: linear-gradient(135deg, #d9ac54, #f0d18b) !important;
-  color: #172338 !important; border-color: #f0d18b !important;
-  box-shadow: 0 3px 12px rgba(217,172,84,.22) !important;
-}
-#game-screen main { padding-top: 22px !important; padding-bottom: 36px !important; }
-
-/* Main panels and section headers */
-.pawa-card, .pawa-panel {
-  background: #fff !important; color: var(--pgm-ink) !important;
-  border: 1px solid var(--pgm-line) !important; border-radius: 14px !important;
-  box-shadow: var(--pgm-shadow) !important; backdrop-filter: none !important;
-}
-.pawa-panel { border-width: 1px !important; padding: 14px !important; }
-.pawa-header-bar {
-  background: linear-gradient(100deg, var(--pgm-navy), #263e5c) !important;
-  color: #fff !important; border-radius: 8px !important;
-  box-shadow: none !important; letter-spacing: .045em !important;
-  padding: .55rem .8rem !important; text-align: left !important;
-  border-left: 3px solid var(--pgm-gold);
-}
-
-/* Table treatment */
-table { border-collapse: separate !important; border-spacing: 0 !important; }
-thead th {
-  background: #e9eef4 !important; color: #26364b !important;
-  font-weight: 900 !important; border-bottom: 1px solid #cbd5e1 !important;
-}
-tbody tr:nth-child(even) { background: #f7f9fb !important; }
-tbody tr:hover { background: #f1f5f9 !important; }
-th, td { border-color: #e2e8f0 !important; }
-
-/* Buttons — retain existing classes and click handlers */
-button { font-family: inherit; }
-button:not(:disabled) { transition: filter .15s ease, transform .15s ease, box-shadow .15s ease; }
-button:not(:disabled):hover { filter: brightness(1.035); }
-.btn-primary {
-  background: linear-gradient(135deg, #243d5d, #315579) !important;
-  color: #fff !important; box-shadow: 0 3px 8px rgba(20,34,56,.15);
-}
-.btn-gold {
-  background: linear-gradient(135deg, #d4a64d, #efd18b) !important;
-  color: #172338 !important; box-shadow: 0 4px 12px rgba(180,133,49,.20) !important;
-}
-.btn-emerald { background: linear-gradient(135deg, #147d65, #21a17e) !important; }
-
-/* Common utility-color harmonization inside the light content area */
-#game-screen main .text-slate-800,
-#game-screen main .text-slate-700,
-#game-screen main .text-slate-600 { color: #334155 !important; }
-#game-screen main .text-slate-500,
-#game-screen main .text-slate-400 { color: #64748b !important; }
-#game-screen main .bg-white\/90,
-#game-screen main .bg-white\/80 { background: #fff !important; }
-#game-screen main .border-slate-300,
-#game-screen main .border-slate-400 { border-color: #d5dde7 !important; }
-#game-screen main .bg-slate-800,
-#game-screen main .bg-slate-700 { background-color: #263b56 !important; }
-#game-screen main .hover\:bg-blue-50:hover { background: #eef4fa !important; }
-
-/* Position badges keep their semantic color, with softer geometry */
-.pawa-pill { border-radius: 7px !important; box-shadow: none !important; }
-.grade-badge { box-shadow: none !important; }
-
-/* Dialogs and overlays */
-#modal-overlay > div, #lottery-overlay > div {
-  border-radius: 16px !important; border-color: rgba(217,172,84,.65) !important;
-  box-shadow: 0 24px 80px rgba(0,0,0,.35) !important;
-}
-#modal-overlay > div > div:first-child {
-  background: linear-gradient(100deg, #142238, #263e5c) !important;
-  border-bottom: 2px solid var(--pgm-gold);
-}
-
-/* Focus visibility and reduced motion */
-button:focus-visible, select:focus-visible, input:focus-visible {
-  outline: 3px solid rgba(217,172,84,.75) !important; outline-offset: 2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-}
-@media (max-width: 640px) {
-  #setup-screen > .pawa-card { border-radius: 14px !important; }
-  #game-screen main { padding-top: 12px !important; }
-  .pawa-panel { padding: 10px !important; }
-}
+/* Pennant GM Pro 2.0 — Navy & Champagne Gold visual system
+   Presentation layer only. Existing game rules, data and controls are preserved. */
+:root{--p2-navy:#142238;--p2-navy-2:#1c304b;--p2-ink:#17263d;--p2-gold:#d9ac54;--p2-gold-light:#f2d28b;--p2-red:#b83a3a;--p2-paper:#f3f5f7;--p2-line:#d8dee7;--p2-muted:#6d7b8e;--p2-shadow:0 14px 34px rgba(15,31,52,.12)}
+html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 80% -10%,rgba(217,172,84,.12),transparent 32%),linear-gradient(145deg,#e9edf2 0%,#f4f6f8 46%,#e7ebf0 100%)!important;color:var(--p2-ink)!important;font-family:'Noto Sans TC',system-ui,sans-serif!important}
+#setup-screen{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(120deg,rgba(10,25,44,.96),rgba(20,42,66,.88)),repeating-linear-gradient(135deg,transparent 0 38px,rgba(255,255,255,.025) 39px 40px)!important}
+#setup-screen:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 72% 38%,rgba(217,172,84,.23),transparent 28%),linear-gradient(180deg,transparent 65%,rgba(8,19,31,.7));pointer-events:none}
+#setup-screen>.pawa-card{border:1px solid rgba(217,172,84,.42)!important;border-radius:22px!important;background:rgba(244,247,250,.97)!important;box-shadow:0 30px 90px rgba(0,0,0,.42)!important;color:var(--p2-ink)}
+#setup-screen>.pawa-card>div:first-child{min-height:270px;background:linear-gradient(112deg,rgba(13,31,52,.97),rgba(25,49,75,.9)),repeating-linear-gradient(160deg,transparent 0 70px,rgba(255,255,255,.04) 71px 72px)!important;border-bottom:3px solid var(--p2-gold);display:flex;align-items:center}
+.setup-kicker,.eyebrow{display:inline-block;color:var(--p2-gold-light);font:800 10px/1.4 'Roboto Mono',monospace;letter-spacing:.2em;margin-bottom:12px}
+.setup-title{font-size:clamp(2.5rem,6vw,4.7rem)!important;line-height:.98!important;letter-spacing:-.055em!important;color:#fff!important;font-weight:1000!important;max-width:720px}
+.setup-title em{font-style:normal;color:var(--p2-gold);display:block;text-shadow:0 8px 24px rgba(217,172,84,.15)}.setup-subtitle{font-size:1rem;font-weight:900;letter-spacing:.12em;color:#d8e1eb;margin-top:16px}
+#setup-screen p{color:#b9c8d8!important}#setup-screen .space-y-6{color:var(--p2-ink)}#setup-screen label{color:#273951!important}
+#setup-screen .bg-slate-800\/70{background:#fff!important;border:1px solid var(--p2-line)!important;border-radius:14px!important;box-shadow:0 6px 18px rgba(20,34,56,.06)}
+#setup-screen .bg-slate-800\/70 button{border-radius:9px!important;min-height:48px}#setup-screen #team-select-grid>div{border:1px solid var(--p2-line)!important;border-radius:14px!important;box-shadow:0 5px 16px rgba(20,34,56,.06);background:#fff!important}
+#game-screen{background:transparent}#game-screen>header{background:linear-gradient(105deg,#101f33 0%,#1b3049 65%,#142238 100%)!important;border:0!important;border-bottom:3px solid var(--p2-gold)!important;box-shadow:0 10px 28px rgba(13,28,47,.24)!important}
+#game-screen>header>div{max-width:1440px!important;padding-top:12px!important;padding-bottom:10px!important}
+.brand-mark{width:42px;height:42px;flex:0 0 42px;border-radius:5px;background:#0b294b;border:2px solid rgba(242,210,139,.85);box-shadow:inset 0 0 0 4px rgba(255,255,255,.045),0 4px 12px rgba(0,0,0,.22)}
+.brand-wordmark{display:flex;flex-direction:column;gap:2px;line-height:1.05;margin-right:12px}.brand-wordmark strong{font-size:15px;letter-spacing:-.04em;color:#fff;font-style:italic}.brand-wordmark strong span{color:var(--p2-gold)}.brand-wordmark small{font:600 7px 'Roboto Mono',monospace;letter-spacing:.08em;color:#aab8c8}
+#hdr-year{color:#15243a!important}#hdr-phase{background:rgba(217,172,84,.14)!important;border-color:rgba(217,172,84,.5)!important;color:#f2d28b!important}
+#hdr-team-name{color:#fff!important;letter-spacing:.04em}#hdr-team-dot{box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+#game-screen header .bg-slate-800\/90{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.13)!important;color:#bdc9d6}
+#game-screen header nav{gap:5px!important;margin-top:12px!important}#game-screen header nav .tab-btn{border:1px solid transparent!important;border-radius:8px 8px 0 0!important;background:transparent!important;color:#b9c6d5!important;padding:10px 15px!important;font-weight:800!important;transition:.18s ease}
+#game-screen header nav .tab-btn:hover{background:rgba(255,255,255,.08)!important;color:#fff!important}#game-screen header nav .tab-btn.active{background:rgba(217,172,84,.14)!important;color:#f4d28b!important;border-color:rgba(217,172,84,.45)!important;box-shadow:inset 0 -3px var(--p2-gold)!important}
+#game-screen main{max-width:1440px!important;padding-top:24px!important;padding-bottom:48px!important}
+.pawa-card,.pawa-panel{background:rgba(255,255,255,.96)!important;color:var(--p2-ink)!important;border:1px solid var(--p2-line)!important;border-radius:15px!important;box-shadow:var(--p2-shadow)!important;backdrop-filter:blur(8px)}
+.pawa-card h2,.pawa-card h3,.pawa-card h4,.pawa-panel h2,.pawa-panel h3,.pawa-panel h4{color:var(--p2-ink)!important}
+.pawa-header-bar{background:linear-gradient(90deg,#182b43,#263c56)!important;color:#f2d28b!important;border-radius:8px!important;padding:10px 13px!important;letter-spacing:.04em;border-left:3px solid var(--p2-gold)}
+#view-schedule .pawa-card h3{color:#fff!important}#view-schedule .pawa-card{overflow:hidden}#view-schedule .pawa-card table thead{background:#1c3048!important;color:#e9d4a7!important}
+#view-schedule .pawa-card table tbody tr{transition:background .15s}#view-schedule .pawa-card table tbody tr:hover{background:#f1f4f7!important}
+#view-schedule .pawa-card table tbody td{color:#34465d}#view-schedule .pawa-card table tbody td.text-emerald-400{color:#16845e!important}#view-schedule .pawa-card table tbody td.text-red-400{color:#b83a3a!important}
+#view-lineup .lineup-slot-row{background:#fff!important;border:1px solid #dce3eb!important;border-left:4px solid var(--p2-gold)!important;border-radius:9px!important;box-shadow:0 2px 7px rgba(17,35,57,.045);min-height:48px}
+#view-lineup .lineup-slot-row>span:first-child{color:#9b7532!important;font-size:14px!important}#view-lineup select{background:#eaf0f6!important;border:1px solid #c5d0dc!important;color:#1b3049!important}
+#view-lineup .pawa-panel .pawa-pill{box-shadow:none;border-radius:6px}#view-lineup .pawa-panel button:not(.pawa-pill){transition:filter .15s,transform .15s}#view-lineup .pawa-panel button:hover{filter:brightness(1.04)}
+.field-board{background:linear-gradient(180deg,#fff,#f4f7f9)!important}.baseball-diamond{height:265px;max-width:420px;margin:0 auto;position:relative;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 88%,#b8a17c 0 8%,transparent 8.5%),linear-gradient(180deg,#34734f 0%,#397d55 100%);border:5px solid #e2e8e9;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.baseball-diamond:before{content:"";position:absolute;width:64%;height:64%;left:18%;top:24%;transform:rotate(45deg);border:2px solid rgba(255,255,255,.78);background:linear-gradient(135deg,rgba(195,166,117,.9),rgba(220,202,166,.9));box-shadow:0 0 0 2px rgba(0,0,0,.04)}
+.baseball-diamond:after{content:"";position:absolute;left:50%;top:54%;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #a77e42;transform:translate(-50%,-50%)}
+.field-position{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;min-width:42px}.field-position b{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#102943;border:2px solid #fff;color:#f5d58e;font:900 9px 'Roboto Mono',monospace;box-shadow:0 2px 7px #12243b66}.field-position small{margin-top:2px;color:#fff;font-size:9px;font-weight:900;text-shadow:0 1px 3px #10243b;white-space:nowrap}.field-caption{text-align:center;font-size:10px;color:#718096;font-weight:700}
+#view-pitching .pawa-panel>div[class*="bg-white"]{background:#f7f9fb!important;border-color:#dce3eb!important;border-radius:10px!important}#view-pitching .pawa-panel .text-xs.font-black{letter-spacing:.04em}#view-pitching .pawa-pill{box-shadow:none;border-radius:6px}
+#view-stats .pawa-card{padding:20px!important}#view-stats table thead{background:#1b3049!important;color:#f2d28b!important}#view-stats table tbody tr:nth-child(even){background:#f5f7f9}#view-stats table tbody tr:hover{background:#edf2f7}
+#view-stats table td{color:#33465e}#view-stats table td button{color:#173858}
+#view-finance .pawa-card .bg-slate-900\/80,#view-finance .pawa-card .bg-slate-900\/75{background:#f3f6f8!important;border-color:#dce3eb!important;color:#34465d!important}#view-finance .pawa-card .text-white{color:#1a2d45!important}
+#view-offseason{display:flex;flex-direction:column;gap:16px}.offseason-command{padding:22px!important;background:linear-gradient(125deg,#14263d,#203b59)!important;color:#fff!important;border:1px solid rgba(217,172,84,.42)!important;overflow:hidden;position:relative}.offseason-command:after{content:"OFFSEASON";position:absolute;right:18px;top:10px;font:900 42px 'Roboto Mono',monospace;color:rgba(255,255,255,.035);letter-spacing:-.08em;pointer-events:none}
+.offseason-command-head{display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative;z-index:1}.offseason-command h2{font-size:25px;font-weight:1000;color:#fff!important;letter-spacing:-.04em}.offseason-command h2 small{font:700 10px 'Roboto Mono',monospace;color:var(--p2-gold);margin-left:8px;letter-spacing:.1em}.offseason-command p{font-size:12px;color:#b9c8d8;margin-top:5px}.offseason-progress{width:76px;height:76px;border:2px solid rgba(217,172,84,.6);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:rgba(217,172,84,.1)}.offseason-progress strong{font:900 20px 'Roboto Mono',monospace;color:#f2d28b}.offseason-progress span{font-size:9px;color:#c5d0dc}.offseason-progress-track{height:5px;background:rgba(255,255,255,.12);border-radius:9px;margin:18px 0 14px;overflow:hidden}.offseason-progress-track i{display:block;height:100%;background:linear-gradient(90deg,#bd8b36,#f2d28b);border-radius:9px;transition:width .25s}.offseason-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;position:relative;z-index:1}.offseason-step{display:flex;align-items:center;gap:7px;color:#9eafc2;font-size:11px;font-weight:800;min-width:0}.offseason-step span{width:25px;height:25px;display:grid;place-items:center;border:1px solid #52647a;border-radius:50%;font:800 10px 'Roboto Mono',monospace;flex-shrink:0}.offseason-step.is-done span{background:#276b56;border-color:#51ad88;color:#fff}.offseason-step.is-current{color:#f2d28b}.offseason-step.is-current span{background:var(--p2-gold);border-color:var(--p2-gold);color:#17263d;box-shadow:0 0 0 4px rgba(217,172,84,.15)}.offseason-note{margin-top:17px;padding-top:12px;border-top:1px solid rgba(255,255,255,.13);font-size:11px;color:#f1d79e;position:relative;z-index:1}.offseason-note span{color:#aebed0;margin-left:7px}
+#view-offseason>.pawa-card:not(.offseason-command){color:#24364c!important}#view-offseason>.pawa-card:not(.offseason-command) h3{color:#1b3049!important}#view-offseason .bg-slate-900\/80,#view-offseason .bg-slate-900\/70,#view-offseason .bg-slate-950\/60{background:#f3f6f8!important;border-color:#dce3eb!important;color:#34465d!important}#view-offseason .text-white{color:#1c3048!important}#view-offseason .text-slate-400{color:#718096!important}#view-offseason table thead{background:#1b3049!important;color:#f2d28b!important}#view-offseason table tbody tr:nth-child(even){background:#f6f8fa}
+button{transition:filter .15s,transform .15s}button:focus-visible{outline:3px solid rgba(217,172,84,.65);outline-offset:2px}.btn-gold{background:linear-gradient(135deg,#c3923f,#efd18b)!important;color:#142238!important;box-shadow:0 5px 12px rgba(160,116,43,.18)!important}.btn-primary{background:linear-gradient(135deg,#183451,#294b6c)!important}.btn-emerald{background:linear-gradient(135deg,#237b60,#329879)!important}
+#modal-overlay>div{background:#f8fafc!important;border:1px solid #d9b66c!important}#modal-title{color:#fff}#modal-body{color:#24364c!important}#modal-footer{background:#eef2f6!important;border-color:#dce3eb!important}
+#toast-container>div{box-shadow:0 8px 24px rgba(12,28,47,.22)}
+@media(max-width:800px){.brand-wordmark{display:none}.brand-mark{width:34px;height:34px;flex-basis:34px}#game-screen header nav .tab-btn{padding:8px 10px!important;font-size:11px!important}.offseason-steps{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}.offseason-command{padding:16px!important}.offseason-command h2{font-size:20px}.baseball-diamond{height:235px}}
+@media(max-width:480px){#setup-screen>.pawa-card>div:first-child{min-height:220px;padding:24px!important}.setup-title{font-size:2.55rem!important}.offseason-command-head{align-items:flex-start}.offseason-progress{width:60px;height:60px}.offseason-progress strong{font-size:17px}.offseason-step{font-size:10px}.offseason-note span{display:block;margin:5px 0 0}.field-position small{font-size:8px}.baseball-diamond{height:210px}}
+.gm-overview{padding:22px!important;display:grid;grid-template-columns:minmax(190px,.8fr) 2fr;gap:22px;align-items:center;background:linear-gradient(112deg,#14263d,#203b59)!important;border:1px solid rgba(217,172,84,.45)!important;color:#fff!important;overflow:hidden;position:relative}.gm-overview:after{content:"GM";position:absolute;right:16px;top:-28px;font:1000 150px/1 'Roboto Mono',monospace;color:rgba(255,255,255,.035);pointer-events:none}.gm-team-identity{display:flex;align-items:center;gap:14px;position:relative;z-index:1}.gm-team-mark{width:66px;height:66px;border:3px solid rgba(255,255,255,.88);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25),inset 0 0 0 4px rgba(255,255,255,.1);flex-shrink:0}.gm-team-identity h2{font-size:24px;font-weight:1000;color:#fff;letter-spacing:-.04em}.gm-team-identity p{font-size:11px;color:#bdc9d7;margin-top:4px}.gm-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:relative;z-index:1}.gm-metrics>div{padding:12px;border-left:1px solid rgba(255,255,255,.15);min-width:0}.gm-metrics small,.gm-metrics em{display:block;font-size:10px;color:#aebed0;font-style:normal}.gm-metrics strong{display:block;color:#f2d28b;font:900 clamp(17px,2vw,25px) 'Roboto Mono',monospace;margin:5px 0 3px;white-space:nowrap}.gm-metrics strong i{font-size:12px;font-style:normal;color:#d5deea}.gm-metrics em{color:#d5deea}@media(max-width:800px){.gm-overview{grid-template-columns:1fr;gap:12px;padding:16px!important}.gm-metrics>div{padding:8px 6px}.gm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.gm-metrics>div:nth-child(odd){border-left:0}}

@@ -89,6 +89,13 @@ function renderLineup() {
         </div>
       </div>
       <div class="lg:col-span-4 flex flex-col gap-3">
+        <div class="pawa-panel field-board p-3 space-y-2">
+          <div class="pawa-header-bar text-sm">守備位置配置</div>
+          <div class="baseball-diamond" aria-label="目前先發守備位置">
+            ${[{pos:'LF',x:19,y:27},{pos:'CF',x:50,y:12},{pos:'RF',x:81,y:27},{pos:'SS',x:36,y:48},{pos:'2B',x:64,y:48},{pos:'3B',x:26,y:69},{pos:'1B',x:74,y:69},{pos:'P',x:50,y:67},{pos:'C',x:50,y:91}].map(d => { const sl=team.lineup.find(x=>x.defPos===d.pos); const pl=sl?team.players.find(x=>x.id===sl.playerId):null; return `<div class="field-position" style="left:${d.x}%;top:${d.y}%"><b>${d.pos}</b><small>${pl ? pl.name : '—'}</small></div>`; }).join('')}
+          </div>
+          <div class="field-caption">守備配置依目前打線設定即時呈現</div>
+        </div>
         <div class="pawa-panel p-3 space-y-2">
           <div class="pawa-header-bar text-sm">板凳（一軍）</div>
           <div class="space-y-1.5 max-h-[28vh] overflow-y-auto pr-1">
@@ -264,7 +271,13 @@ function renderScheduleAndStandings() {
     const keys = state.phase === PHASES.PLAYOFF_FIRST ? ['centralFirst', 'pacificFirst'] : state.phase === PHASES.PLAYOFF_FINAL ? ['centralFinal', 'pacificFinal'] : ['championship'];
     playoffHtml = `<div class="space-y-3"><div class="flex items-center justify-between"><h3 class="font-black text-base text-yellow-300">🏆 ${state.phase}</h3><span class="text-xs text-slate-400">可點擊「模擬下一戰」或右上角「進入下階段 ▶」直接模擬完本輪</span></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${keys.map(k => renderSeries(k, pf[k])).join('')}</div></div>`;
   }
-  document.getElementById('view-schedule').innerHTML = `${playoffHtml ? playoffHtml + '<div class="h-2"></div>' : ''}<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${renderLeague('中央聯盟')}${renderLeague('太平洋聯盟')}</div><div class="pawa-card p-4 mt-4"><div class="flex items-center justify-between mb-3"><h3 class="font-black text-white">📰 比賽日誌</h3><span class="text-xs text-slate-400">第 ${state.currentDay} / ${state.schedule.length} 戰</span></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-96 overflow-y-auto">${state.logs.map((l, i) => `<button onclick="openBoxScoreModal(${i})" class="text-left text-xs px-3 py-2 rounded-lg border font-bold ${l.tag === '勝' ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-200' : l.tag === '敗' ? 'bg-red-950/60 border-red-700/60 text-red-200' : 'bg-slate-800 border-slate-700 text-slate-300'}">${l.text}</button>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 text-sm">尚未進行比賽</div>'}</div></div>`;
+  const gmTeam = getUserTeam();
+  const gmStanding = getStandings(gmTeam.league);
+  const gmRank = gmStanding.findIndex(t => t.id === gmTeam.id) + 1;
+  const gmGames = (gmTeam.wins || 0) + (gmTeam.losses || 0) + (gmTeam.ties || 0);
+  const gmPct = gmGames ? ((gmTeam.wins || 0) / Math.max(1, (gmTeam.wins || 0) + (gmTeam.losses || 0))).toFixed(3).replace(/^0/, '') : '.500';
+  const gmOverview = `<section class="gm-overview pawa-card"><div class="gm-team-identity"><div class="gm-team-mark" style="background:${gmTeam.color}"></div><div><span class="eyebrow">CLUBHOUSE · ${state.year} SEASON</span><h2>${gmTeam.name}</h2><p>${gmTeam.league} · ${gmTeam.city || '主場'}</p></div></div><div class="gm-metrics"><div><small>本季戰績</small><strong>${gmTeam.wins}–${gmTeam.losses}–${gmTeam.ties}</strong><em>勝率 ${gmPct}</em></div><div><small>聯盟排名</small><strong>#${gmRank || '—'}</strong><em>${gmTeam.league}</em></div><div><small>球團資金</small><strong>${formatMoney(gmTeam.funds)}</strong><em>單位：萬元</em></div><div><small>賽季進度</small><strong>${state.currentDay}<i> / ${state.schedule.length}</i></strong><em>已進行賽事</em></div></div></section>`;
+  document.getElementById('view-schedule').innerHTML = `${gmOverview}${playoffHtml ? playoffHtml + '<div class="h-2"></div>' : ''}<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${renderLeague('中央聯盟')}${renderLeague('太平洋聯盟')}</div><div class="pawa-card p-4 mt-4"><div class="flex items-center justify-between mb-3"><h3 class="font-black text-white">📰 比賽日誌</h3><span class="text-xs text-slate-400">第 ${state.currentDay} / ${state.schedule.length} 戰</span></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-96 overflow-y-auto">${state.logs.map((l, i) => `<button onclick="openBoxScoreModal(${i})" class="text-left text-xs px-3 py-2 rounded-lg border font-bold ${l.tag === '勝' ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-200' : l.tag === '敗' ? 'bg-red-950/60 border-red-700/60 text-red-200' : 'bg-slate-800 border-slate-700 text-slate-300'}">${l.text}</button>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 text-sm">尚未進行比賽</div>'}</div></div>`;
 }
 
 function toggleStatsSort(key) {
@@ -436,6 +449,20 @@ function renderOffseason() {
   const pageY = window.scrollY;
   const tops = [...box.querySelectorAll('.overflow-y-auto')].map(el => el.scrollTop);
   renderOffseasonBody();
+  const steps = [
+    ['FA 動向', PHASES.OFF_FA_NOTICE], ['契約調整', PHASES.OFF_CONTRACT_RELEASE],
+    ['選秀會議', PHASES.OFF_DRAFT], ['FA 市場', PHASES.OFF_FA],
+    ['戰力外補強', PHASES.OFF_CLAIMS], ['能力訓練', PHASES.OFF_TRAINING]
+  ];
+  const current = steps.findIndex(x => x[1] === state.phase);
+  const progress = current < 0 ? 0 : Math.round(((current + 1) / steps.length) * 100);
+  const workflow = `<section class="offseason-command pawa-card">
+    <div class="offseason-command-head"><div><span class="eyebrow">FRONT OFFICE · OFFSEASON</span><h2>季末作業中心 <small>${state.year} SEASON</small></h2><p>逐項完成球團人事、選秀與戰力建置，為新球季做好準備。</p></div><div class="offseason-progress"><strong>${progress}%</strong><span>流程進度</span></div></div>
+    <div class="offseason-progress-track"><i style="width:${progress}%"></i></div>
+    <div class="offseason-steps">${steps.map((x,i)=>`<div class="offseason-step ${i<current?'is-done':''} ${i===current?'is-current':''}"><span>${i<current?'✓':String(i+1).padStart(2,'0')}</span><b>${x[0]}</b></div>`).join('')}</div>
+    <div class="offseason-note"><b>目前階段：</b>${state.phase} <span>請完成本階段操作後，使用右上角「進入下階段」繼續。</span></div>
+  </section>`;
+  box.insertAdjacentHTML('afterbegin', workflow);
   box.dataset.phase = state.phase;
   if (!same) return;
   box.querySelectorAll('.overflow-y-auto').forEach((el, i) => { el.scrollTop = tops[i] || 0; });
