@@ -1,0 +1,156 @@
+/* Pennant GM Pro 2.0 — visual-only theme layer
+   Intentionally does not alter markup, handlers, game state, or data logic. */
+:root {
+  --pgm-navy: #142238;
+  --pgm-navy-2: #1d304b;
+  --pgm-red: #b83a3a;
+  --pgm-gold: #d9ac54;
+  --pgm-paper: #f3f5f7;
+  --pgm-white: #ffffff;
+  --pgm-ink: #1e293b;
+  --pgm-muted: #64748b;
+  --pgm-line: #dbe1e8;
+  --pgm-shadow: 0 8px 24px rgba(20, 34, 56, .08);
+}
+
+html, body { min-height: 100%; }
+body {
+  font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+  background: var(--pgm-paper) !important;
+  color: var(--pgm-ink) !important;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background: radial-gradient(circle at 8% 0%, rgba(217,172,84,.10), transparent 28%),
+              linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+}
+
+/* Opening / season setup */
+#setup-screen { padding: clamp(12px, 3vw, 32px) !important; }
+#setup-screen > .pawa-card {
+  background: #fff !important; color: var(--pgm-ink) !important;
+  border: 1px solid #d7dee7 !important; border-radius: 20px !important;
+  box-shadow: 0 24px 70px rgba(20,34,56,.16) !important;
+}
+#setup-screen > .pawa-card > div:first-child {
+  background: linear-gradient(115deg, #101d32 0%, #1b304c 58%, #263e5c 100%) !important;
+  border-bottom: 4px solid var(--pgm-gold);
+}
+#setup-screen h1 { letter-spacing: -.035em; }
+#setup-screen .pawa-card > div:nth-child(2) { background: #fff !important; }
+#setup-screen label { color: #26364b !important; }
+#setup-screen .bg-slate-800\/70 {
+  background: #f7f9fb !important; border-color: var(--pgm-line) !important;
+  border-radius: 14px !important;
+}
+#setup-screen #team-select-grid > * {
+  border-radius: 12px;
+}
+
+/* Game masthead and navigation */
+#game-screen > header {
+  background: rgba(16,29,50,.97) !important;
+  border-bottom: 3px solid var(--pgm-gold) !important;
+  box-shadow: 0 8px 24px rgba(15,23,42,.16) !important;
+}
+#game-screen > header .bg-yellow-400 {
+  background: var(--pgm-gold) !important; color: #172338 !important;
+}
+#game-screen > header .bg-slate-800\/90 {
+  background: rgba(255,255,255,.09) !important;
+  border-color: rgba(255,255,255,.15) !important;
+}
+#game-screen nav { gap: 6px !important; }
+#game-screen nav .tab-btn {
+  border: 1px solid rgba(255,255,255,.13) !important;
+  background: rgba(255,255,255,.07) !important;
+  color: #dbe4ef !important; border-radius: 8px !important;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+#game-screen nav .tab-btn:hover { background: rgba(255,255,255,.14) !important; }
+#game-screen nav .tab-btn.active {
+  background: linear-gradient(135deg, #d9ac54, #f0d18b) !important;
+  color: #172338 !important; border-color: #f0d18b !important;
+  box-shadow: 0 3px 12px rgba(217,172,84,.22) !important;
+}
+#game-screen main { padding-top: 22px !important; padding-bottom: 36px !important; }
+
+/* Main panels and section headers */
+.pawa-card, .pawa-panel {
+  background: #fff !important; color: var(--pgm-ink) !important;
+  border: 1px solid var(--pgm-line) !important; border-radius: 14px !important;
+  box-shadow: var(--pgm-shadow) !important; backdrop-filter: none !important;
+}
+.pawa-panel { border-width: 1px !important; padding: 14px !important; }
+.pawa-header-bar {
+  background: linear-gradient(100deg, var(--pgm-navy), #263e5c) !important;
+  color: #fff !important; border-radius: 8px !important;
+  box-shadow: none !important; letter-spacing: .045em !important;
+  padding: .55rem .8rem !important; text-align: left !important;
+  border-left: 3px solid var(--pgm-gold);
+}
+
+/* Table treatment */
+table { border-collapse: separate !important; border-spacing: 0 !important; }
+thead th {
+  background: #e9eef4 !important; color: #26364b !important;
+  font-weight: 900 !important; border-bottom: 1px solid #cbd5e1 !important;
+}
+tbody tr:nth-child(even) { background: #f7f9fb !important; }
+tbody tr:hover { background: #f1f5f9 !important; }
+th, td { border-color: #e2e8f0 !important; }
+
+/* Buttons — retain existing classes and click handlers */
+button { font-family: inherit; }
+button:not(:disabled) { transition: filter .15s ease, transform .15s ease, box-shadow .15s ease; }
+button:not(:disabled):hover { filter: brightness(1.035); }
+.btn-primary {
+  background: linear-gradient(135deg, #243d5d, #315579) !important;
+  color: #fff !important; box-shadow: 0 3px 8px rgba(20,34,56,.15);
+}
+.btn-gold {
+  background: linear-gradient(135deg, #d4a64d, #efd18b) !important;
+  color: #172338 !important; box-shadow: 0 4px 12px rgba(180,133,49,.20) !important;
+}
+.btn-emerald { background: linear-gradient(135deg, #147d65, #21a17e) !important; }
+
+/* Common utility-color harmonization inside the light content area */
+#game-screen main .text-slate-800,
+#game-screen main .text-slate-700,
+#game-screen main .text-slate-600 { color: #334155 !important; }
+#game-screen main .text-slate-500,
+#game-screen main .text-slate-400 { color: #64748b !important; }
+#game-screen main .bg-white\/90,
+#game-screen main .bg-white\/80 { background: #fff !important; }
+#game-screen main .border-slate-300,
+#game-screen main .border-slate-400 { border-color: #d5dde7 !important; }
+#game-screen main .bg-slate-800,
+#game-screen main .bg-slate-700 { background-color: #263b56 !important; }
+#game-screen main .hover\:bg-blue-50:hover { background: #eef4fa !important; }
+
+/* Position badges keep their semantic color, with softer geometry */
+.pawa-pill { border-radius: 7px !important; box-shadow: none !important; }
+.grade-badge { box-shadow: none !important; }
+
+/* Dialogs and overlays */
+#modal-overlay > div, #lottery-overlay > div {
+  border-radius: 16px !important; border-color: rgba(217,172,84,.65) !important;
+  box-shadow: 0 24px 80px rgba(0,0,0,.35) !important;
+}
+#modal-overlay > div > div:first-child {
+  background: linear-gradient(100deg, #142238, #263e5c) !important;
+  border-bottom: 2px solid var(--pgm-gold);
+}
+
+/* Focus visibility and reduced motion */
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid rgba(217,172,84,.75) !important; outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+@media (max-width: 640px) {
+  #setup-screen > .pawa-card { border-radius: 14px !important; }
+  #game-screen main { padding-top: 12px !important; }
+  .pawa-panel { padding: 10px !important; }
+}
