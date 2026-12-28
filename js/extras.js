@@ -107,14 +107,20 @@ function gameLineup(team, isPlayoff) {
   const slots = team.lineup.map(slot => {
     const p = byId.get(slot.playerId);
     if (!p) return slot;
-    if (p.ironman === undefined) p.ironman = p.pos !== 'C' && Math.random() < 0.25; // 全勤型體質
+    if (p.ironBody === undefined) p.ironBody = p.pos !== 'C' && Math.random() < 0.25; // 全勤型體質（約四分之一）
     const hurt = p.injuryDays > 0;
-    const rest = !isPlayoff && !p.ironman && (p.tired || 0) >= 60;
+    const rest = !isPlayoff && !p.ironBody && (p.tired || 0) >= 60;
     if (!hurt && !rest) return slot;
-    const sub = team.players
-      .filter(b => b.type === 'BAT' && b.rosterTier === '1軍' && b.injuryDays === 0 && !used.has(b.id)
+    let sub = team.players
+      .filter(b => b.type === 'BAT' && (b.rosterTier === '1軍' || !b.foreign) && b.injuryDays === 0 && !used.has(b.id)
         && (slot.defPos === 'DH' || canPlayerPlayDefPos(b, slot.defPos)))
-      .sort((a, b) => getPlayerOVR(b) - getPlayerOVR(a))[0];
+      .sort((a, b) => (b.rosterTier === '1軍') - (a.rosterTier === '1軍') || getPlayerOVR(b) - getPlayerOVR(a))[0];
+    if (!sub && slot.defPos === 'C') { // 連二軍都沒有可用捕手時，補一名育成捕手
+      sub = generatePlayer('BAT', 'DEPTH', 'C', randInt(19, 24));
+      sub.rosterTier = '2軍';
+      team.players.push(sub);
+      byId.set(sub.id, sub);
+    }
     if (!sub) return slot; // 沒有能守的替補就硬撐
     used.add(sub.id);
     return { ...slot, playerId: sub.id };
@@ -124,7 +130,7 @@ function gameLineup(team, isPlayoff) {
     slots.forEach(s => {
       const p = byId.get(s.playerId);
       // 捕手消耗最大，老將其次
-      if (p && !p.ironman) p.tired = Math.min(100, (p.tired || 0) + (s.defPos === 'C' ? 18 : 2) + (p.age >= 34 ? 2 : 0));
+      if (p && !p.ironBody) p.tired = Math.min(100, (p.tired || 0) + (s.defPos === 'C' ? 12 : 2) + (p.age >= 34 ? 1 : 0));
     });
     team.players.forEach(p => { if (p.type === 'BAT' && !playing.has(p.id)) p.tired = Math.max(0, (p.tired || 0) - 45); });
   }

@@ -386,12 +386,12 @@ function renderStats() {
         <span class="text-amber-300 font-bold">${isRate ? '率統計（打擊率/OPS/防禦率/WHIP）嚴格篩選規定' : '累計統計保留全體，可依徽章辨識規定'}</span>
       </div>
       ${usedFallbackNotice ? `<div class="bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-xl px-3 py-2 text-xs font-bold">季初尚無選手達${qualLabel}，暫以全體樣本顯示供參考。</div>` : ''}
-      <div class="overflow-x-auto">
+      <div class="stats-scroll overflow-x-auto">
         <table class="w-full text-xs sm:text-sm text-left tabular-nums">
           <thead class="bg-slate-800 text-slate-400">
             ${statsType === 'BAT'
-              ? `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">PA</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('avg')">打擊率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('h')">安打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('hr')">全壘打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('rbi')">打點</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('ops')">OPS</th></tr>`
-              : `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">IP</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('era')">防禦率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('w')">勝投</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('sv')">救援</th><th class="p-2">WHIP</th></tr>`}
+              ? `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">PA</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('avg')">打擊率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('h')">安打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('hr')">全壘打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('rbi')">打點</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('sb')">盜壘</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('ops')">OPS</th></tr>`
+              : `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">IP</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('era')">防禦率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('w')">勝投</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('sv')">救援</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('hld')">中繼</th><th class="p-2">WHIP</th></tr>`}
           </thead>
           <tbody class="divide-y divide-slate-800">
             ${rows.map(p => {
@@ -409,7 +409,7 @@ function renderStats() {
                   <td class="p-2 text-slate-300">${p.stats.pa || 0}</td>
                   <td class="p-2 text-emerald-400 font-black">${m.avgStr}</td>
                   <td class="p-2">${p.stats.h || 0}</td><td class="p-2 text-orange-400">${p.stats.hr || 0}</td>
-                  <td class="p-2">${p.stats.rbi || 0}</td>
+                  <td class="p-2">${p.stats.rbi || 0}</td><td class="p-2">${p.stats.sb || 0}</td>
                   <td class="p-2">${m.opsStr}</td>
                 </tr>`;
               }
@@ -420,7 +420,7 @@ function renderStats() {
                 <td class="p-2 text-slate-300">${m.ipStr}</td>
                 <td class="p-2 text-cyan-400 font-black">${m.eraStr}</td>
                 <td class="p-2">${p.stats.w || 0}</td>
-                <td class="p-2 text-pink-400">${p.stats.sv || 0}</td>
+                <td class="p-2 text-pink-400">${p.stats.sv || 0}</td><td class="p-2 text-emerald-400">${p.stats.hld || 0}</td>
                 <td class="p-2">${m.whipStr}</td>
               </tr>`;
             }).join('') || `<tr><td colspan="7" class="p-4 text-center text-slate-500">目前尚無符合條件的選手</td></tr>`}

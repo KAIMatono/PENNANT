@@ -25,8 +25,15 @@ computeAwards = function () {
     const bats = all.filter(x => x.p.type === 'BAT'), pits = all.filter(x => x.p.type === 'PIT');
     const qBat = bats.filter(x => x.p.stats.pa >= games * 3.1), qPit = pits.filter(x => x.p.stats.ipOuts >= games * 3);
     const title = (name, pool, fn, fmt) => { const x = top(pool, fn); grant(tag + name, x, x ? fmt(x.p) : ''); };
-    const leaders = state.teams.filter(t => t.league === league).sort((a, b) => b.wins - a.wins).slice(0, 2);
-    title('MVP', all.filter(x => leaders.includes(x.t)), p => (p.type === 'BAT' ? batScore(p) * 1.3 : pitScore(p)), () => '');
+    // MVP：個人貢獻值為主，球隊名次加分；需有足夠出賽量
+    const rank = state.teams.filter(t => t.league === league).sort((a, b) => b.wins - a.wins);
+    const bonus = x => [10, 5, 2][rank.indexOf(x.t)] ?? -6;
+    const worth = p => (p.type === 'BAT'
+      ? (Number(bm(p).opsStr) - 0.65) * p.stats.pa * 0.25 + p.stats.hr * 0.3 + p.stats.sb * 0.2
+      : (3.0 - era(p)) * p.stats.ipOuts / 27 + p.stats.w * 1.5 + p.stats.sv * 0.35 + p.stats.hld * 0.25);
+    const mvp = [...qBat, ...qPit, ...pits.filter(x => x.p.stats.sv >= games * 0.25 || x.p.stats.hld >= games * 0.3)]
+      .sort((a, b) => worth(b.p) + bonus(b) - worth(a.p) - bonus(a))[0];
+    grant(tag + 'MVP', mvp, mvp ? (mvp.p.type === 'BAT' ? `OPS ${bm(mvp.p).opsStr}・${mvp.p.stats.hr} 轟` : `${mvp.p.stats.w} 勝 ${mvp.p.stats.sv} 救援・防禦率 ${era(mvp.p).toFixed(2)}`) : '');
     title('打擊王', qBat, avg, p => avg(p).toFixed(3).replace(/^0/, ''));
     title('安打王', bats, p => p.stats.h, p => `${p.stats.h} 安`);
     title('全壘打王', bats, p => p.stats.hr, p => `${p.stats.hr} 轟`);

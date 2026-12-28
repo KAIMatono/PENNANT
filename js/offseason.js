@@ -2,10 +2,11 @@ function setupOffseasonFANotice() {
   state.phase = PHASES.OFF_FA_NOTICE;
   const os = state.offseason;
   os.releasedPool = []; os.userReleasedIds = []; os.retiredByTeam = {}; os.faPool = []; os.trainingPoints = {}; os.pendingTraining = {};
+  const declared = new Set(declaredFA());
   state.teams.forEach(t => {
     os.retiredByTeam[t.id] = [];
     t.players.forEach(p => {
-      if (p.serviceYears >= 7 && Math.random() < 0.35) {
+      if (declared.has(p.id)) {
         const ovr = getPlayerOVR(p), faRank = ovr >= 76 ? 'A' : (ovr >= 60 ? 'B' : 'C');
         os.faPool.push({ player: JSON.parse(JSON.stringify(p)), origTeamId: t.id, origTeamName: t.name, faRank, askSalary: Math.max(500, Math.round(p.salary * 1.15)), compMoney: faRank === 'A' ? Math.round(p.salary * 0.8) : (faRank === 'B' ? Math.round(p.salary * 0.5) : 0), signed: false });
       }
@@ -805,7 +806,7 @@ function startNextSeason() {
     });
     t.players.forEach(p => {
       updateTeamRecordsWithPlayer(t, p, state.year);
-      if (p.stats && p.stats.g > 0) {
+      if (p.seasonTeam && p.stats) { // 整季沒出賽也記一列 0
         if (!Array.isArray(p.history)) p.history = [];
         p.history.push({ year: state.year, teamShort: p.seasonTeam || t.short, stats: Object.fromEntries(Object.entries(p.stats).filter(([, v]) => v)) });
       }
