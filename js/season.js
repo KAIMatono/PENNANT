@@ -158,7 +158,8 @@ function simulateSingleGame(home, away, isPlayoff = false) {
   const aExp = clamp(env.runBase - 0.06 + (calcOff(away) - hPitR) * 0.032 - (calcDef(home) - 55) * 0.014, 1.4, 7.4);
   const sampleRuns = (exp) => { const L = Math.exp(-clamp(exp, 0.5, 9.5)); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L && k < 18); return k - 1; };
   let hScore = sampleRuns(hExp), aScore = sampleRuns(aExp), innings = 9;
-  if (!isPlayoff && hScore === aScore && Math.random() < 0.35) innings = 12;
+  // 例行賽最多打到 12 局
+  if (!isPlayoff) { while (hScore === aScore && innings < 12) { innings++; if (Math.random() < hExp / 16) hScore++; if (Math.random() < aExp / 16) aScore++; } }
   else if (isPlayoff) { while (hScore === aScore && innings < 15) { innings++; if (Math.random() < hExp / 10) hScore++; if (Math.random() < aExp / 10) aScore++; } if (hScore === aScore) hScore++; }
   if (!isPlayoff) {
     home.runsScored += hScore; home.runsAllowed += aScore; away.runsScored += aScore; away.runsAllowed += hScore;

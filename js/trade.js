@@ -27,7 +27,6 @@ function rosterProblem(me, other, give, get) {
     if (inc.length > out.length && !canAddPlayerToTeam(t, inc.length - out.length)) return `${t.short}的球員人數會超過上限`;
     if (bats.length < 12 || after.length - bats.length < 10) return `${t.short}的野手或投手會不夠用`;
     if (bats.filter(p => p.pos === 'C').length < Math.min(2, t.players.filter(p => p.pos === 'C').length)) return `${t.short}不能沒有替補捕手`;
-    if (after.filter(p => p.foreign).length > Math.max(FOREIGN_LIMIT, t.players.filter(p => p.foreign).length)) return `${t.short}的洋將名額不足`;
   }
   return null;
 }

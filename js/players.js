@@ -212,8 +212,9 @@ function autoOptimizeTeam(team) {
       firstBatters.push(b);
     }
   }
-  autoOptimizeLineup(team);
+  // 先排投手：否則排打線時會把不在舊輪值裡的投手下放
   autoOptimizePitching(team);
+  autoOptimizeLineup(team);
   syncRosterTierFlags(team);
 }
 

@@ -1,5 +1,6 @@
 // ===== 洋將 =====
-const FOREIGN_LIMIT = 4;
+const FOREIGN_LIMIT = 4; // 一軍登錄上限
+const FOREIGN_TYPE_LIMIT = 3; // 不能全是投手或全是野手
 const AGE_BANDS = { young: ['年輕（20-25）', 20, 25, 12], prime: ['成熟（26-30）', 26, 30, 8], vet: ['具經驗（31-36）', 31, 36, 4] };
 const F_POS = { C: '捕手', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', OF: '外野', SP: '先發', RP: '中繼', CP: '守護神' };
 const F_FIRST = ['麥可', '約翰', '大衛', '卡洛斯', '荷西', '路易斯', '布萊恩', '泰勒', '安東尼', '賈斯汀', '佩德羅', '柯瑞'];
@@ -46,7 +47,7 @@ function openForeignMarket() {
     <span><b>${p.name}</b>（${F_POS[p.pos] || '外野'}・${p.age}歲・合約剩 ${p.contract} 年）</span>
     <button onclick="cutForeign('${p.id}')" class="px-2 py-1 rounded bg-red-600 text-white text-xs font-bold">解約</button></div>`).join('');
   openModal('🌏 洋將市場', `<div class="space-y-3">
-    <p class="text-xs text-slate-400">${marketOpen() ? `登錄期限：7 月 31 日` : '登錄期限已過，休季再開放'}・名額 ${mine.length}/${FOREIGN_LIMIT}・資金 ${formatMoney(getUserTeam().funds)} 萬</p>
+    <p class="text-xs text-slate-400">${marketOpen() ? `登錄期限：7 月 31 日` : '登錄期限已過，休季再開放'}・洋將 ${mine.length} 人・一軍 ${mine.filter(p => p.rosterTier === '1軍').length}/${FOREIGN_LIMIT}（投手、野手各最多 ${FOREIGN_TYPE_LIMIT}）・資金 ${formatMoney(getUserTeam().funds)} 萬</p>
     ${marketOpen() ? `<div class="flex flex-wrap gap-2"><select id="f-pos" class="${sel}">${opt(F_POS)}</select><select id="f-band" class="${sel}">${opt(AGE_BANDS)}</select>
       <button onclick="searchForeign()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-black">搜尋（每個位置每年一次）</button></div>` : ''}
     <div id="f-list" class="space-y-2"></div><div>${roster}</div></div>`,
@@ -71,7 +72,6 @@ function searchForeign() {
 function signForeign(pos, i) {
   const team = getUserTeam(), c = state.foreign?.lists[pos]?.[i];
   if (!c || c.signed || !marketOpen()) return;
-  if (foreignOf(team).length >= FOREIGN_LIMIT) return showToast('洋將名額已滿', 'error');
   if (!canAddPlayerToTeam(team, 1)) return showToast('球隊人數已滿', 'error');
   if (team.funds < c.player.salary) return showToast('資金不足', 'error');
   c.signed = true;
@@ -149,4 +149,65 @@ renderFinance = function () {
   renderFinanceForeign();
   document.getElementById('view-finance').insertAdjacentHTML('afterbegin',
     '<button onclick="openForeignMarket()" class="w-full mb-3 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-black">🌏 洋將市場</button>');
+};
+
+// ===== 洋將一軍登錄限制 =====
+const canRegister = (list, p) => list.length < FOREIGN_LIMIT && list.filter(x => x.type === p.type).length < FOREIGN_TYPE_LIMIT;
+
+// 回傳超額的洋將；keepCurrent 時優先保留目前已在一軍的人
+function excessForeign(team, keepCurrent) {
+  const ok = [], over = [];
+  foreignOf(team).filter(p => p.injuryDays === 0)
+    .sort((a, b) => (keepCurrent ? (b.rosterTier === '1軍') - (a.rosterTier === '1軍') : 0) || getPlayerOVR(b) - getPlayerOVR(a))
+    .forEach(p => (canRegister(ok, p) ? ok : over).push(p));
+  return over;
+}
+
+// 自動排陣時先把超額洋將藏起來，排完再還原
+let maskingForeign = false;
+function withForeignMask(base, keepCurrent) {
+  return function (team, ...args) {
+    if (maskingForeign || !team?.players) return base(team, ...args);
+    const over = excessForeign(team, keepCurrent).map(p => [p, p.demotionCooldownDays]);
+    maskingForeign = true;
+    over.forEach(([p]) => { p.injuryDays = 999; });
+    try { return base(team, ...args); } finally {
+      over.forEach(([p, cooldown]) => { p.injuryDays = 0; p.demotionCooldownDays = cooldown; p.rosterTier = '2軍'; });
+      maskingForeign = false;
+    }
+  };
+}
+autoOptimizeTeam = withForeignMask(autoOptimizeTeam, false);
+autoOptimizeLineup = withForeignMask(autoOptimizeLineup, true);
+autoOptimizePitching = withForeignMask(autoOptimizePitching, true);
+
+const toggleTierBase = toggleRosterTier;
+toggleRosterTier = function (id) {
+  const t = getUserTeam(), p = t.players.find(x => x.id === id);
+  if (p?.foreign && p.rosterTier !== '1軍' && !canRegister(foreignOf(t).filter(x => x.rosterTier === '1軍'), p)) {
+    return showToast(`一軍洋將最多 ${FOREIGN_LIMIT} 人，投手或野手最多 ${FOREIGN_TYPE_LIMIT} 人`, 'error');
+  }
+  return toggleTierBase(id);
+};
+
+// 開打前檢查：交易或舊存檔造成的超額，下放能力較低的
+function enforceForeign() {
+  state.teams.forEach(t => {
+    const over = excessForeign(t, true).filter(p => p.rosterTier === '1軍');
+    if (!over.length) return;
+    const ids = new Set(over.map(p => p.id));
+    over.forEach(p => { p.rosterTier = '2軍'; });
+    t.lineup = t.lineup.filter(s => !ids.has(s.playerId));
+    t.rotation = t.rotation.filter(x => !ids.has(x));
+    t.relievers = t.relievers.filter(r => !ids.has(r.playerId));
+    if (ids.has(t.closerId)) t.closerId = null;
+    autoOptimizeLineup(t);
+    if (t.id !== state.userTeamId || !t.closerId || t.rotation.length < 5) autoOptimizePitching(t);
+    if (t.id === state.userTeamId) showToast(`洋將超額，${over.map(p => p.name).join('、')} 改放二軍`, 'info');
+  });
+}
+const simulateDaysRegister = simulateDays;
+simulateDays = function (count) {
+  if (state.phase === PHASES.REGULAR) enforceForeign();
+  simulateDaysRegister(count);
 };
