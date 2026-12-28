@@ -50,3 +50,19 @@ openPlayerModal = function (id) {
   document.getElementById('modal-body').insertAdjacentHTML('afterbegin',
     `<div class="mb-2 text-xs font-bold text-slate-300 whitespace-nowrap">職業第 ${(p.serviceYears || 0) + 1} 年目・${fa}</div>`);
 };
+
+// 補出來的年度沒有球隊紀錄時，沿用之後最近一次的球隊（沒有就用目前球隊）
+function fillHistoryTeams() {
+  state.teams.forEach(t => t.players.forEach(p => {
+    const h = p.history || [];
+    let next = p.seasonTeam || t.short;
+    for (let i = h.length - 1; i >= 0; i--) {
+      if (!h[i].teamShort || h[i].teamShort === '-') h[i].teamShort = next.split('→')[0];
+      else next = h[i].teamShort;
+    }
+  }));
+}
+const enterFaTeams = enterGameScreen;
+enterGameScreen = function (...args) { fillHistory(); fillHistoryTeams(); enterFaTeams(...args); };
+const cardFaTeams = openPlayerModal;
+openPlayerModal = function (id) { fillHistoryTeams(); cardFaTeams(id); };
