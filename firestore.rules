@@ -6,6 +6,12 @@ service cloud.firestore {
       allow get: if key.size() == 64;
       allow create: if key.size() == 64 && request.resource.data.keys().hasOnly(['createdAt']);
 
+      match /meta/{slot} {
+        allow get: if key.size() == 64;
+        allow create, update: if key.size() == 64 && slot in ['1', '2', '3', '4', '5']
+          && request.resource.data.keys().hasOnly(['team', 'year', 'day', 'updatedAt']);
+      }
+
       match /slots/{slot} {
         allow get: if key.size() == 64;
         allow create, update: if key.size() == 64 && slot in ['1', '2', '3', '4', '5']

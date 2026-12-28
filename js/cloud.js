@@ -26,6 +26,24 @@ async function init() {
   }
   const slotRef = n => F.doc(db, 'players', user.key, 'slots', String(n));
 
+  // 欄位摘要另外存，打開列表時不用下載整份存檔
+  const metaRef = n => F.doc(db, 'players', user.key, 'meta', String(n));
+  async function readSlot(n) {
+    try {
+      const meta = await F.getDocFromServer(metaRef(n));
+      if (meta.exists()) return meta.data();
+    } catch (e) { console.warn('讀取摘要失敗', e); }
+    const snap = await F.getDocFromServer(slotRef(n));
+    if (!snap.exists()) return null;
+    const { data, ...info } = snap.data();
+    await writeMeta(n, info); // 舊存檔補寫摘要
+    return info;
+  }
+  async function writeMeta(n, info) {
+    try { await F.setDoc(metaRef(n), info); }
+    catch (e) { console.warn('寫入摘要失敗（請更新 Firestore 規則）', e); }
+  }
+
   async function guard(job) {
     if (busy) return;
     busy = true;
@@ -62,10 +80,7 @@ async function init() {
 
   async function showSlots() {
     const playing = !document.getElementById('game-screen').classList.contains('hidden') && !!state;
-    const slots = await Promise.all([1, 2, 3, 4, 5].map(async n => {
-      const snap = await F.getDocFromServer(slotRef(n));
-      return snap.exists() ? snap.data() : null;
-    }));
+    const slots = await Promise.all([1, 2, 3, 4, 5].map(readSlot));
     const rows = slots.map((s, i) => {
       const n = i + 1;
       const info = s
@@ -79,7 +94,7 @@ async function init() {
     slots.forEach((s, i) => {
       const n = i + 1;
       on('save-' + n, () => (s ? ask(`要覆蓋存檔 ${n} 嗎？原本的進度會消失。`, () => save(n)) : guard(() => save(n))));
-      on('load-' + n, () => ask(`要讀取存檔 ${n} 嗎？目前尚未存進欄位的進度會消失。`, () => load(s)));
+      on('load-' + n, () => ask(`要讀取存檔 ${n} 嗎？目前尚未存進欄位的進度會消失。`, () => load(n)));
     });
     on('slot-close', closeModal);
     on('slot-logout', () => {
@@ -98,15 +113,15 @@ async function init() {
 
   async function save(n) {
     const bytes = new Uint8Array(await pipe(JSON.stringify(state), new CompressionStream('gzip')).arrayBuffer());
-    await F.setDoc(slotRef(n), {
-      data: F.Bytes.fromUint8Array(bytes),
-      team: getUserTeam().name, year: state.year, day: state.currentDay, updatedAt: Date.now()
-    });
+    const info = { team: getUserTeam().name, year: state.year, day: state.currentDay, updatedAt: Date.now() };
+    await F.setDoc(slotRef(n), { data: F.Bytes.fromUint8Array(bytes), ...info });
+    await writeMeta(n, info);
     showToast(`已存到存檔 ${n}`, 'success');
     await showSlots();
   }
 
-  async function load(slot) {
+  async function load(n) {
+    const slot = (await F.getDocFromServer(slotRef(n))).data();
     const text = await pipe(slot.data.toUint8Array(), new DecompressionStream('gzip')).text();
     localStorage.setItem(SAVE_KEY, text);
     closeModal();
