@@ -19,6 +19,13 @@ function staff() {
 const scoutTag = s => (s.area ? `・擅長${s.area}／${s.pos}` : '');
 
 // ---- 球探 ----
+function addNote(p) {
+  if (p.scoutNote) return;
+    p.gem = Math.random() < 0.06; // 表面普通、潛力很高
+    const high = p.type === 'BAT' ? (p.power > p.meet ? '長打力' : p.speed > 65 ? '腳程' : '打擊技巧') : (p.breaking > p.control ? '變化球' : '控球');
+    p.scoutNote = `${pickRandom(['身材還在長', '比賽態度很好', '大賽型選手', '練習量驚人', '動作仍需打磨'])}，${high}是看點`;
+}
+
 function ensureProspects() {
   if (state.prospects?.year === state.year) return;
   const phase = state.phase, os = state.offseason;
@@ -26,11 +33,7 @@ function ensureProspects() {
   setupDraftPhase();
   const list = state.offseason.draftPool;
   state.phase = phase; state.offseason = os;
-  list.forEach(p => {
-    p.gem = Math.random() < 0.06; // 表面普通、潛力很高
-    const high = p.type === 'BAT' ? (p.power > p.meet ? '長打力' : p.speed > 65 ? '腳程' : '打擊技巧') : (p.breaking > p.control ? '變化球' : '控球');
-    p.scoutNote = `${pickRandom(['身材還在長', '比賽態度很好', '大賽型選手', '練習量驚人', '動作仍需打磨'])}，${high}是看點`;
-  });
+  list.forEach(addNote);
   state.prospects = { year: state.year, list };
 }
 const specialty = (p, s) => p.origin === s.area && (s.pos === '投手' ? p.type === 'PIT' : p.type === 'BAT' && (s.pos === '捕手' ? p.pos === 'C' : s.pos === '外野' ? posGroup(p.pos) === 'OF' : ['1B', '2B', '3B', 'SS'].includes(p.pos)));
@@ -58,10 +61,19 @@ function estimate(p, k, level) {
 }
 const keysOf = p => (p.type === 'BAT' ? BAT_KEYS : PIT_KEYS);
 const noteHtml = (p, level) => `<div class="text-xs text-slate-400">球探短評：${p.scoutNote || '-'}${level && p.gem && staff().scout.star >= 2 ? '　<b class="text-emerald-400">潛力股！</b>' : ''}</div>`;
+// 所有能力一次列出：名稱＋評級
+function abilityLine(p, level) {
+  const chip = (label, value) => `<span class="inline-flex items-center gap-1 whitespace-nowrap text-xs text-slate-400">${label}${value}</span>`;
+  const traj = p.type === 'BAT' ? chip('彈道', `<b class="text-emerald-300">${p.traj}</b>`) : '';
+  return `<div class="flex flex-wrap gap-x-3 gap-y-1">${traj}${keysOf(p).map(([k, label]) => {
+    const v = estimate(p, k, level).mid;
+    return chip(label, k === 'velocity' ? `<b class="text-white">${v}km</b>` : `<span class="grade-badge grade-${getGrade(v)}">${getGrade(v)}</span>`);
+  }).join('')}</div>`;
+}
 function report(p, level) {
   return `<div class="text-xs text-slate-300 overflow-x-auto whitespace-nowrap">${keysOf(p).map(([k, label]) => {
     const e = estimate(p, k, level);
-    return `${label}${k === 'velocity' ? e.mid : grade(e.mid)}`;
+    return `${label}${k === 'velocity' ? e.mid : getGrade(e.mid)}`;
   }).join(' ')}</div>${noteHtml(p, level)}`;
 }
 const prospectHead = p => `<b>${p.name}</b> <span class="text-xs text-slate-400">${p.origin}・${p.age}歲・${getUniquePosLabels(p).join('/')}</span>`;
@@ -84,6 +96,7 @@ const bodyBase = renderOffseasonBody;
 renderOffseasonBody = function () {
   if (state.phase !== PHASES.OFF_DRAFT) return bodyBase();
   const os = state.offseason, real = os.draftPool, level = scoutLevels(real);
+  real.forEach(addNote);
   os.draftPool = real.filter(p => p.draftedBy || level(p) > 0).map(p => {
     const copy = { ...p, isGenius: p.isGenius && level(p) === 2 };
     keysOf(p).forEach(([k]) => { copy[k] = estimate(p, k, level(p)).mid; });
@@ -91,11 +104,13 @@ renderOffseasonBody = function () {
   });
   try { bodyBase(); } finally { os.draftPool = real; }
   const box = document.getElementById('view-offseason');
-  box.querySelectorAll('.grade-badge + span').forEach(el => el.remove());
   box.querySelectorAll('b.text-yellow-300').forEach(el => { if (el.parentElement.textContent.includes('總評')) el.parentElement.innerHTML = el.parentElement.innerHTML.replace(/ · 總評 <b[^>]*>\d+<\/b>/, ''); });
   box.querySelectorAll('button[onclick^="userDraftPlayer"]').forEach(btn => {
     const p = real.find(x => btn.getAttribute('onclick').includes(`'${x.id}'`));
-    if (p) btn.closest('.rounded-xl').firstElementChild.insertAdjacentHTML('beforeend', noteHtml(p, level(p)));
+    if (!p) return;
+    const info = btn.closest('.rounded-xl').firstElementChild;
+    while (info.children.length > 1) info.lastElementChild.remove();
+    info.insertAdjacentHTML('beforeend', abilityLine(p, level(p)) + noteHtml(p, level(p)));
   });
   // 右側指名結果：點開看實際數值
   const t = getUserTeam(), results = os.draftResults[t.id] || [];
@@ -115,7 +130,7 @@ openPlayerModal = function (id) {
   const level = scoutLevels(state.offseason.draftPool)(p);
   openModal(`球探資料｜${p.name}`, `<div class="mb-2">${prospectHead(p)}</div><div class="grid grid-cols-2 gap-2">${keysOf(p).map(([k, label]) => {
     const e = estimate(p, k, level);
-    return `<div class="flex justify-between gap-2 bg-slate-800 rounded-lg px-3 py-2 text-sm whitespace-nowrap"><span class="text-slate-400">${label}</span><b>${k === 'velocity' ? '' : grade(e.mid) + ' '}${e.lo}～${e.hi}</b></div>`;
+    return `<div class="flex justify-between gap-2 bg-slate-800 rounded-lg px-3 py-2 text-sm whitespace-nowrap"><span class="text-slate-400">${label}</span><b>${k === 'velocity' ? '' : getGrade(e.mid) + ' '}${e.lo}～${e.hi}</b></div>`;
   }).join('')}</div><div class="mt-2">${noteHtml(p, level)}</div>`);
 };
 
