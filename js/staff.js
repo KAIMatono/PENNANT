@@ -43,7 +43,7 @@ function scoutLevels(list) {
   const s = staff().scout;
   const frac = state.phase === PHASES.REGULAR ? (getUserTeam().wins + getUserTeam().losses + getUserTeam().ties) / state.seasonGames : 1;
   const order = [...list].sort((a, b) => specialty(b, s) - specialty(a, s) || (b.origin === s.area) - (a.origin === s.area) || a.id.localeCompare(b.id));
-  const covered = new Set(order.slice(0, 30 + s.star * 15).map(p => p.id));
+  const covered = new Set(order.slice(0, 30 + s.star * 15 + draftPerk().coverage).map(p => p.id));
   return p => {
     if (!covered.has(p.id)) return 0;
     const sp = specialty(p, s);
