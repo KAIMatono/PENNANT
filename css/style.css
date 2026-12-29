@@ -251,3 +251,9 @@ body.ui-mode-mobile .stats-toolbar .qual-btn { order: 3; flex: 1 0 100%; }
     border-top: 0; white-space: nowrap !important;
   }
 }
+
+/* 投手列：窄螢幕縮短名條，放調子與三項能力 */
+.pit-ovr { background: rgba(255,255,255,0.9); color: #0f172a; border-radius: 6px; padding: 0 5px; text-shadow: none; }
+body.ui-mode-mobile .pit-pill { flex: 0 1 7.5rem !important; }
+@media (max-width: 640px) { .pit-pill { flex: 0 1 7.5rem !important; } }
+body.ui-mode-mobile .pit-mini { display: flex !important; }
