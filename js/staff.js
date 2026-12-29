@@ -166,15 +166,15 @@ function hire(role, i) {
   openStaff();
 }
 
-const financeStaff = renderFinance;
-renderFinance = function () {
-  financeStaff();
-  const card = [...document.querySelectorAll('#view-finance .grid > *')].find(el => el.textContent.includes('得失分'));
+financeHooks.push({
+  after() {
+    const card = [...document.querySelectorAll('#view-finance .grid > *')].find(el => el.textContent.includes('得失分'));
   if (!card) return;
   card.innerHTML = `<div class="text-xs text-slate-400">🧢 教練團（點擊管理）</div>${Object.entries(ROLES).map(([r, l]) => `<div class="flex justify-between gap-1 text-xs whitespace-nowrap"><span>${l}</span><span class="text-amber-300">${stars(staff()[r].star)}</span></div>`).join('')}`;
   card.style.cursor = 'pointer';
   card.onclick = openStaff;
-};
+  }
+});
 
 // ---- 教練效果 ----
 const injuryBase = checkInjury;

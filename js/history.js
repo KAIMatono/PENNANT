@@ -131,13 +131,13 @@ function openHistory(tab = 'news') {
   openModal('📰 球團新聞與名人堂', `<div class="flex gap-2 mb-2">${tabBtn('news', '新聞')}${tabBtn('hall', '名人堂')}${picker}</div>${body}`);
 }
 
-const renderFinanceHistory = renderFinance;
-renderFinance = function () {
-  renderFinanceHistory();
-  const row = document.getElementById('view-finance').firstElementChild;
+financeHooks.push({
+  after() {
+    const row = document.getElementById('view-finance').firstElementChild;
   row.classList.replace('grid-cols-2', 'grid-cols-3');
   row.insertAdjacentHTML('beforeend', '<button onclick="openHistory()" class="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black">📰 新聞</button>');
-};
+  }
+});
 
 // 成績夠誇張才算怪物球季（以 143 場為基準）
 function monsterStats(type, a, b, rate, qualified, k) {
@@ -153,9 +153,9 @@ function isMonsterSeason(p) {
 }
 
 // 清掉舊版誤記的怪物球季新聞
-const enterNewsClean = enterGameScreen;
-enterGameScreen = function (...args) {
-  const k = state.seasonGames / 143;
+enterHooks.push({
+  before() {
+    const k = state.seasonGames / 143;
   state.news = (state.news || []).filter(n => {
     if (n.tag !== '怪物球季') return true;
     const bat = n.text.match(/(\d+) 轟、(\d+) 打點、打擊率 (\.?[\d.]+)/);
@@ -163,5 +163,5 @@ enterGameScreen = function (...args) {
     const m = bat || pit;
     return !m || monsterStats(bat ? 'BAT' : 'PIT', +m[1], +m[2], +m[3], true, k);
   });
-  enterNewsClean(...args);
-};
+  }
+});

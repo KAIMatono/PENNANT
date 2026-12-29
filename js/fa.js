@@ -38,18 +38,21 @@ function fillHistory() {
     p.history?.sort((a, b) => a.year - b.year);
   }));
 }
-const enterFa = enterGameScreen;
-enterGameScreen = function (...args) { fillHistory(); enterFa(...args); };
+enterHooks.push({
+  before() {
+    fillHistory();
+  }
+});
 
-const cardFa = openPlayerModal;
-openPlayerModal = function (id) {
-  cardFa(id);
-  const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
+cardHooks.push({
+  after(id) {
+    const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
   if (!p) return;
   const fa = p.foreign ? '洋將合約' : `FA 年資 ${faSeasons(p)}/${faNeed(p)}${faEligible(p) ? '（具資格）' : ''}`;
   document.getElementById('modal-body').insertAdjacentHTML('afterbegin',
     `<div class="mb-2 text-xs font-bold text-slate-300 whitespace-nowrap">職業第 ${(p.serviceYears || 0) + 1} 年目・${fa}</div>`);
-};
+  }
+});
 
 // 補出來的年度沒有球隊紀錄時，沿用之後最近一次的球隊（沒有就用目前球隊）
 function fillHistoryTeams() {
@@ -62,7 +65,13 @@ function fillHistoryTeams() {
     }
   }));
 }
-const enterFaTeams = enterGameScreen;
-enterGameScreen = function (...args) { fillHistory(); fillHistoryTeams(); enterFaTeams(...args); };
-const cardFaTeams = openPlayerModal;
-openPlayerModal = function (id) { fillHistoryTeams(); cardFaTeams(id); };
+enterHooks.push({
+  before() {
+    fillHistory(); fillHistoryTeams();
+  }
+});
+cardHooks.push({
+  before(id) {
+    fillHistoryTeams();
+  }
+});

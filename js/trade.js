@@ -123,10 +123,9 @@ function submitTrade() {
   showToast(`交易成立！獲得 ${get.map(p => p.name).join('、')}${changed ? '（打線與投手陣容已重新安排）' : ''}`, 'success');
 }
 
-const renderFinanceTrade = renderFinance;
-renderFinance = function () {
-  renderFinanceTrade();
-  const view = document.getElementById('view-finance');
+financeHooks.push({
+  after() {
+    const view = document.getElementById('view-finance');
   const foreignBtn = view.firstElementChild; // 洋將市場按鈕
   const row = document.createElement('div');
   row.className = 'grid grid-cols-2 gap-3 mb-3';
@@ -134,7 +133,8 @@ renderFinance = function () {
   foreignBtn.classList.remove('mb-3');
   view.prepend(row);
   row.appendChild(foreignBtn);
-};
+  }
+});
 
 // ===== 電腦主動提案與電腦間交易 =====
 const offerPlayers = (team, ids) => ids.map(id => team.players.find(p => p.id === id)).filter(p => p && !tradeBlock(p));
@@ -272,7 +272,10 @@ advanceOffseasonPhase = function (...args) {
   else updateOfferBadge();
   return result;
 };
-const enterGameScreenTrade = enterGameScreen;
-enterGameScreen = function (...args) { enterGameScreenTrade(...args); updateOfferBadge(); };
+enterHooks.push({
+  after() {
+    updateOfferBadge();
+  }
+});
 const resetScreenTrade = resetToSetupScreen;
 resetToSetupScreen = function (...args) { resetScreenTrade(...args); updateOfferBadge(); };

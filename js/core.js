@@ -433,10 +433,6 @@ function gradeBadgeHtml(val) {
   const g = getGrade(val);
   return `<span class="inline-flex items-center gap-1"><span class="grade-badge grade-${g}">${g}</span><span class="text-xs font-bold text-slate-300 tabular-nums w-5">${val}</span></span>`;
 }
-function miniAbilityChip(label, val) {
-  const g = getGrade(val);
-  return `<span class="grade-badge grade-${g} !w-[1.2rem] !h-[1.2rem] !text-[10px]" title="${label} ${val}">${g}</span>`;
-}
 function trajBadgeHtml(t) {
   const arrows = { 1: '→', 2: '↗', 3: '⤤', 4: '⤴' };
   return `<span class="traj-badge traj-${t}" title="彈道 ${t}">${t}${arrows[t] || ''}</span>`;

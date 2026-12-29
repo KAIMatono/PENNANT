@@ -144,12 +144,12 @@ simulateDays = function (count) {
   simulateDaysBase(count);
 };
 
-const renderFinanceForeign = renderFinance;
-renderFinance = function () {
-  renderFinanceForeign();
-  document.getElementById('view-finance').insertAdjacentHTML('afterbegin',
+financeHooks.push({
+  after() {
+    document.getElementById('view-finance').insertAdjacentHTML('afterbegin',
     '<button onclick="openForeignMarket()" class="w-full mb-3 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-black">🌏 洋將市場</button>');
-};
+  }
+});
 
 // ===== 洋將一軍登錄限制 =====
 const canRegister = (list, p) => list.length < FOREIGN_LIMIT && list.filter(x => x.type === p.type).length < FOREIGN_TYPE_LIMIT;

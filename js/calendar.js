@@ -128,19 +128,6 @@ function jumpTo(node) {
   if (state.phase === PHASES.REGULAR) showToast(n > 0 ? `聯盟優勝魔術數字 ${n}` : '聯盟優勝已經確定', 'info');
 }
 
-function openJumpMenu() {
-  if (state.phase !== PHASES.REGULAR) return;
-  ensureCalendar();
-  const m = calendarMarks(state.year);
-  const item = (id, text, done) => `<button onclick="jumpTo('${id}')" ${done ? 'disabled' : ''} class="w-full text-left whitespace-nowrap rounded-lg bg-slate-800 px-3 py-2.5 text-sm font-bold text-white ${done ? 'opacity-40' : 'hover:bg-blue-700'}">${text}</button>`;
-  const past = date => state.currentDay >= dayIndex(date);
-  openModal('⏩ 跳到指定時間', `<div class="space-y-2">
-    ${item('inter', '交流戰開始前（5/27）', past(m.interStart))}
-    ${item('star', '明星賽開始前（7/20）', past(m.breakStart))}
-    ${item('half', '後半戰開始（明星賽結束）', state.allStarYear === state.year)}
-    ${item('deadline', '補強期限（7/31）', past(m.deadline))}
-    ${item('clinch', '聯盟優勝產生前', magicNumber() <= 2)}</div>`);
-}
 
 const simulateDaysCalendar = simulateDays;
 simulateDays = function (count) {
@@ -150,14 +137,20 @@ simulateDays = function (count) {
   if (before <= post && state.currentDay > post) holdAllStar();
   updateDateLabel();
 };
-const enterCalendar = enterGameScreen;
-enterGameScreen = function (...args) { ensureCalendar(); enterCalendar(...args); updateDateLabel(); };
+enterHooks.push({
+  before() {
+    ensureCalendar();
+  },
+  after() {
+    updateDateLabel();
+  }
+});
 const advanceCalendar = advanceOffseasonPhase;
 advanceOffseasonPhase = function (...args) { const r = advanceCalendar(...args); updateDateLabel(); return r; };
-const cardCalendar = openPlayerModal;
-openPlayerModal = function (id) {
-  cardCalendar(id);
-  const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
+cardHooks.push({
+  after(id) {
+    const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
   if (p?.allStar?.length) document.getElementById('modal-body').insertAdjacentHTML('beforeend',
     `<div class="mt-2 text-xs font-bold text-amber-300 whitespace-nowrap">⭐ 明星賽 ${p.allStar.length} 次</div>`);
-};
+  }
+});

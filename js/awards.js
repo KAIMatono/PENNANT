@@ -87,12 +87,12 @@ function openAwards(year, tag) {
     '<button onclick="openAwards()" class="px-4 py-2 rounded-lg bg-slate-700 text-white text-xs font-bold">← 返回年度</button>');
 }
 
-const renderFinanceAwards = renderFinance;
-renderFinance = function () {
-  renderFinanceAwards();
-  const row = document.getElementById('view-finance').firstElementChild;
+financeHooks.push({
+  after() {
+    const row = document.getElementById('view-finance').firstElementChild;
   row.classList.replace('grid-cols-3', 'grid-cols-4');
   row.classList.replace('gap-3', 'gap-2');
   row.insertAdjacentHTML('beforeend', '<button onclick="openAwards()" class="w-full py-2.5 rounded-xl bg-yellow-600 hover:bg-yellow-500 text-white font-black">🏆 獎項</button>');
   [...row.children].forEach(b => b.classList.add('whitespace-nowrap', 'text-xs', 'sm:text-base'));
-};
+  }
+});

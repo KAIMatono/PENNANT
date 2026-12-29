@@ -40,8 +40,11 @@ const traitChips = p => Object.entries(p.traits || {}).map(([c, v]) => `<span ti
 
 const saveTraits = saveGameToStorage;
 saveGameToStorage = function (...args) { assignTraits(); return saveTraits(...args); };
-const enterTraits = enterGameScreen;
-enterGameScreen = function (...args) { assignTraits(); enterTraits(...args); };
+enterHooks.push({
+  before() {
+    assignTraits();
+  }
+});
 
 // ---- 實戰效果 ----
 const fieldTraits = getEffectiveFielding;
@@ -131,12 +134,12 @@ renderOffseasonBody = function () {
   if (state.phase === PHASES.OFF_TRAINING) document.getElementById('view-offseason').insertAdjacentHTML('afterbegin',
     '<button onclick="openCamp()" class="w-full mb-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">🏕️ 特訓營（特殊能力）</button>');
 };
-const cardTraits = openPlayerModal;
-openPlayerModal = function (id) {
-  cardTraits(id);
-  const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
+cardHooks.push({
+  after(id) {
+    const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
   if (p && Object.keys(p.traits || {}).length) document.getElementById('modal-body').insertAdjacentHTML('afterbegin', `<div class="flex flex-wrap gap-1.5 mb-2">${traitChips(p)}</div>`);
-};
+  }
+});
 // 選秀：球探查得夠清楚才看得到特能
 const noteTraits = noteHtml;
 noteHtml = (p, level) => { rollTraits(p); return noteTraits(p, level) + (level === 2 ? `<div class="flex flex-wrap gap-1 mt-1">${traitChips(p)}</div>` : ''); };

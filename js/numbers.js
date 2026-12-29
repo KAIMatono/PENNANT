@@ -44,14 +44,18 @@ function changeNumber(id) {
 
 const saveNumbers = saveGameToStorage;
 saveGameToStorage = function (...args) { assignNumbers(); return saveNumbers(...args); };
-const enterNumbers = enterGameScreen;
-enterGameScreen = function (...args) { assignNumbers(); enterNumbers(...args); };
+enterHooks.push({
+  before() {
+    assignNumbers();
+  }
+});
 
-const cardNumbers = openPlayerModal;
-openPlayerModal = function (id) {
-  assignNumbers();
-  cardNumbers(id);
-  const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
+cardHooks.push({
+  before(id) {
+    assignNumbers();
+  },
+  after(id) {
+    const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
   if (!p) return;
   document.getElementById('modal-title').textContent = `球員資料卡｜#${p.number} ${p.name}`;
   if (getUserTeam().players.includes(p)) {
@@ -60,7 +64,8 @@ openPlayerModal = function (id) {
       <input id="num-input" type="number" min="0" max="199" value="${p.number}" class="w-20 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-white">
       <button onclick="changeNumber('${p.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-black">更改</button></div>`);
   }
-};
+  }
+});
 
 // 名人堂頁列出欠番，引退球星可在此設定
 const historyNumbers = openHistory;

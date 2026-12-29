@@ -779,9 +779,6 @@ function commitAllPendingTraining() {
   renderOffseason();
 }
 
-function spendTrainingPoint(playerId, statKey) {
-  addPendingTrainingPoint(playerId, statKey);
-}
 
 function accumulateCareerStats(p) {
   if (!p.careerStats) p.careerStats = p.type === 'BAT' ? emptyBatStats() : emptyPitStats();
