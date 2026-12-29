@@ -252,8 +252,11 @@ body.ui-mode-mobile .stats-toolbar .qual-btn { order: 3; flex: 1 0 100%; }
   }
 }
 
-/* 投手列：窄螢幕縮短名條，放調子與三項能力 */
-.pit-ovr { background: rgba(255,255,255,0.9); color: #0f172a; border-radius: 6px; padding: 0 5px; text-shadow: none; }
-body.ui-mode-mobile .pit-pill { flex: 0 1 7.5rem !important; }
-@media (max-width: 640px) { .pit-pill { flex: 0 1 7.5rem !important; } }
+/* 名條：自動補滿剩餘寬度，文字不換行 */
+.pawa-pill { white-space: nowrap; }
+.pill-ovr, .pit-ovr { flex-shrink: 0; margin-left: 4px; font-weight: 900; }
+.pawa-pill[style*="color: #fff"] .pill-ovr, .pawa-pill[style*="color: #fff"] .pit-ovr { text-shadow: 0 0 3px rgba(0,0,0,0.75), 0 1px 2px rgba(0,0,0,0.6); }
+.pit-pill { flex: 1 1 0 !important; min-width: 0; }
+.lineup-pill { flex: 1 1 6rem; }
+@media (min-width: 768px) { .lineup-pill { max-width: 13rem; } }
 body.ui-mode-mobile .pit-mini { display: flex !important; }

@@ -75,7 +75,7 @@ function renderLineup() {
                 <button onclick="moveLineupSlot(${idx}, -1)" class="text-[8px] leading-none px-1 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-black ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">▲</button>
                 <button onclick="moveLineupSlot(${idx}, 1)" class="text-[8px] leading-none px-1 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-black ${idx === team.lineup.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▼</button>
               </div>
-              <button onclick="handleLineupSwapClick({ kind: 'LINEUP_STARTER', idx: ${idx}, playerId: '${p.id}' })" class="pawa-pill ${getPosPillClass(p)} w-24 sm:w-28 flex-shrink-0 cursor-pointer text-xs" style="${getPosPillStyle(p)}"><span class="truncate">${p.name}</span><span class="text-[10px] opacity-80">${posOk ? '' : '⚠️'}</span></button>
+              <button onclick="handleLineupSwapClick({ kind: 'LINEUP_STARTER', idx: ${idx}, playerId: '${p.id}' })" class="pawa-pill ${getPosPillClass(p)} lineup-pill min-w-0 cursor-pointer text-xs" style="${getPosPillStyle(p)}"><span class="truncate">${p.name}</span><span class="pill-ovr">${posOk ? '' : '⚠️'}${getPlayerOVR(p)}</span></button>
               <button onclick="openPlayerModal('${p.id}')" class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold flex-shrink-0">卡</button>
               <button onclick="toggleRosterTier('${p.id}')" title="下放二軍（10天冷卻）" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-red-600 text-white text-[10px] font-black flex-shrink-0">▼</button>
               <select onchange="updateLineupPos(${idx}, this.value)" class="bg-blue-100 border-2 border-blue-500 rounded-md px-1 py-0.5 text-xs font-black text-blue-900 cursor-pointer flex-shrink-0">
@@ -95,7 +95,7 @@ function renderLineup() {
             ${bench1.map(p => {
               const cond = getCondObj(p.condition);
               return `<div class="flex items-center gap-1">
-                <button onclick="handleLineupSwapClick({ kind: 'LINEUP_BENCH1', playerId: '${p.id}' })" class="pawa-pill ${getPosPillClass(p)} flex-1 min-w-0 text-xs ${isSelectedSwap('LINEUP_BENCH1', null, p.id) ? 'ring-4 ring-yellow-400' : ''}" style="${getPosPillStyle(p)}"><span class="truncate">${p.name}</span><span class="ml-1 flex-shrink-0">${getUniquePosLabels(p).join('/')}</span></button>
+                <button onclick="handleLineupSwapClick({ kind: 'LINEUP_BENCH1', playerId: '${p.id}' })" class="pawa-pill ${getPosPillClass(p)} flex-1 min-w-0 text-xs ${isSelectedSwap('LINEUP_BENCH1', null, p.id) ? 'ring-4 ring-yellow-400' : ''}" style="${getPosPillStyle(p)}"><span class="truncate">${p.name}</span><span class="ml-1 flex-shrink-0">${getUniquePosLabels(p).join('/')} <span class="pill-ovr">${getPlayerOVR(p)}</span></span></button>
                 <span class="text-sm leading-none flex-shrink-0" title="${cond.label}">${cond.emoji}</span>
                 ${benchAbilities(p)}
                 <button onclick="toggleRosterTier('${p.id}')" title="下放二軍（10天冷卻）" class="px-1.5 py-1 rounded bg-slate-700 hover:bg-red-600 text-white text-[10px] font-black flex-shrink-0">▼</button>
@@ -111,7 +111,7 @@ function renderLineup() {
               const cd = p.demotionCooldownDays || 0;
               const cond = getCondObj(p.condition);
               return `<div class="flex items-center gap-1">
-                <button onclick="handleLineupSwapClick({ kind: 'LINEUP_BENCH2', playerId: '${p.id}' })" class="pawa-pill ${getPosPillClass(p)} flex-1 min-w-0 text-xs ${isSelectedSwap('LINEUP_BENCH2', null, p.id) ? 'ring-4 ring-yellow-400' : ''}" style="${getPosPillStyle(p)}"><span class="truncate">${p.name}</span><span class="ml-1 flex-shrink-0">${getUniquePosLabels(p).join('/')}${cd > 0 ? ` (${cd}天)` : ''}</span></button>
+                <button onclick="handleLineupSwapClick({ kind: 'LINEUP_BENCH2', playerId: '${p.id}' })" class="pawa-pill ${getPosPillClass(p)} flex-1 min-w-0 text-xs ${isSelectedSwap('LINEUP_BENCH2', null, p.id) ? 'ring-4 ring-yellow-400' : ''}" style="${getPosPillStyle(p)}"><span class="truncate">${p.name}</span><span class="ml-1 flex-shrink-0">${getUniquePosLabels(p).join('/')} <span class="pill-ovr">${getPlayerOVR(p)}</span>${cd > 0 ? ` (${cd}天)` : ''}</span></button>
                 <span class="text-sm leading-none flex-shrink-0" title="${cond.label}">${cond.emoji}</span>
                 ${benchAbilities(p)}
                 <button onclick="toggleRosterTier('${p.id}')" title="${cd > 0 ? `冷卻剩 ${cd} 天` : '升上一軍'}" class="px-1.5 py-1 rounded ${cd > 0 ? 'bg-slate-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-500'} text-white text-[10px] font-black flex-shrink-0">▲</button>
@@ -230,7 +230,7 @@ function renderPitching() {
         <div class="space-y-1.5 max-h-[65vh] overflow-y-auto pr-1">
           ${secondPitchers.map(p => {
             const cd = p.demotionCooldownDays || 0;
-            return `<div class="flex items-center gap-1"><button onclick="handlePitchingSwapClick({ kind: 'PIT_RESERVE', playerId: '${p.id}' })" class="pawa-pill pit-pill ${getPosPillClass(p)} flex-1 min-w-0 text-xs ${isSelectedSwap('PIT_RESERVE', null, p.id) ? 'ring-4 ring-yellow-400' : ''}" style="${getPosPillStyle(p)}"><span class="truncate">${p.name}</span><span>${getPitcherRoleLabel(p)} · ${getPlayerOVR(p)}${cd > 0 ? ` (${cd}d)` : ''}</span></button>${pitMiniStats(p)}<button onclick="toggleRosterTier('${p.id}')" title="${cd > 0 ? `冷卻剩 ${cd} 天` : '升上一軍'}" class="px-1.5 py-1 rounded ${cd > 0 ? 'bg-slate-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-500'} text-white text-[10px] font-black flex-shrink-0">▲</button><button onclick="openPlayerModal('${p.id}')" class="px-1.5 py-1 rounded bg-slate-800 text-white text-[10px] font-bold flex-shrink-0">卡</button></div>`;
+            return `<div class="flex items-center gap-1"><button onclick="handlePitchingSwapClick({ kind: 'PIT_RESERVE', playerId: '${p.id}' })" class="pawa-pill pit-pill ${getPosPillClass(p)} flex-1 min-w-0 text-xs ${isSelectedSwap('PIT_RESERVE', null, p.id) ? 'ring-4 ring-yellow-400' : ''}" style="${getPosPillStyle(p)}"><span class="truncate">${p.name}</span><span class="pill-ovr">${getPlayerOVR(p)}${cd > 0 ? ` (${cd}d)` : ''}</span></button>${pitMiniStats(p)}<button onclick="toggleRosterTier('${p.id}')" title="${cd > 0 ? `冷卻剩 ${cd} 天` : '升上一軍'}" class="px-1.5 py-1 rounded ${cd > 0 ? 'bg-slate-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-500'} text-white text-[10px] font-black flex-shrink-0">▲</button><button onclick="openPlayerModal('${p.id}')" class="px-1.5 py-1 rounded bg-slate-800 text-white text-[10px] font-bold flex-shrink-0">卡</button></div>`;
           }).join('') || '<div class="text-xs text-slate-500">無</div>'}
         </div>
       </div>
