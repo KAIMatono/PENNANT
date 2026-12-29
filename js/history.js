@@ -142,7 +142,7 @@ renderFinance = function () {
 // 成績夠誇張才算怪物球季（以 143 場為基準）
 function monsterStats(type, a, b, rate, qualified, k) {
   return type === 'BAT'
-    ? a >= 38 * k || b >= 110 * k || (qualified && rate >= 0.35)
+    ? a >= 42 * k || b >= 115 * k || (qualified && rate >= 0.35)
     : a >= 17 * k || b >= 230 * k || (qualified && rate <= 1.6);
 }
 function isMonsterSeason(p) {

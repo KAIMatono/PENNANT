@@ -1,34 +1,4 @@
 // ===== 賽程日誌與比分板 =====
-const boxBase = simulateSingleGame;
-simulateSingleGame = function (home, away, isPlayoff = false) {
-  const rbiBefore = new Map([home, away].flatMap(t => t.players.map(p => [p.id, p.stats?.rbi || 0])));
-  const box = boxBase(home, away, isPlayoff);
-  const n = box.innings, a = box.awayScore, h = box.homeScore;
-  const spread = (runs, len) => { const line = Array(len).fill(0); for (let i = 0; i < runs; i++) line[randInt(0, len - 1)]++; return line; };
-  if (n > 9) { // 延長賽：前九局打平，分差落在最後一局
-    const base = Math.min(a, h);
-    box.awayLine = [...spread(base, 9), ...Array(n - 9).fill(0)];
-    box.homeLine = [...spread(base, 9), ...Array(n - 9).fill(0)];
-    box.awayLine[n - 1] += a - base;
-    box.homeLine[n - 1] += h - base;
-  } else {
-    box.awayLine = spread(a, n);
-    box.homeLine = spread(h, n);
-    // 主隊九上結束已領先就不打九下
-    if (h > a && h - box.homeLine[n - 1] > a) {
-      for (let i = box.homeLine[n - 1]; i > 0; i--) box.homeLine[randInt(0, n - 2)]++;
-      box.homeLine[n - 1] = 'X';
-    }
-  }
-  if (a !== h) {
-    const win = h > a ? home : away;
-    const drove = win.players.filter(p => p.type === 'BAT' && (p.stats?.rbi || 0) > rbiBefore.get(p.id));
-    const pool = drove.length ? drove : win.lineup.map(s => win.players.find(p => p.id === s.playerId)).filter(Boolean);
-    if (pool.length) box.gwRbi = `${pickRandom(pool).name} (${win.short})`;
-  }
-  return box;
-};
-
 function showBox(b, title) {
   const cell = v => `<td class="px-1.5 py-1 text-center">${v}</td>`;
   const table = b.awayLine ? `<div class="stats-scroll overflow-x-auto bg-slate-950 rounded-lg"><table class="w-full text-xs tabular-nums">

@@ -60,7 +60,9 @@ function estimate(p, k, level) {
   return { mid: clamp(mid, 1, max), lo: clamp(mid - width, 1, max), hi: clamp(mid + width, 1, max) };
 }
 const keysOf = p => (p.type === 'BAT' ? BAT_KEYS : PIT_KEYS);
-const noteHtml = (p, level) => `<div class="text-xs text-slate-400">球探短評：${p.scoutNote || '-'}${level && p.gem && staff().scout.star >= 2 ? '　<b class="text-emerald-400">潛力股！</b>' : ''}</div>`;
+function noteHtml(p, level) {
+  return `<div class="text-xs text-slate-400">球探短評：${p.scoutNote || '-'}${level && p.gem && staff().scout.star >= 2 ? '　<b class="text-emerald-400">潛力股！</b>' : ''}</div>`;
+}
 // 所有能力一次列出：名稱＋評級
 function abilityLine(p, level) {
   const chip = (label, value) => `<span class="inline-flex items-center gap-1 whitespace-nowrap text-xs text-slate-400">${label}${value}</span>`;

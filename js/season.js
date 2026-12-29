@@ -144,89 +144,188 @@ function pickRelieverByRole(team, preferredRole, excludeIds) {
   return team.players.find(p => p.type === 'PIT' && p.rosterTier === '1軍' && !excludeIds.has(p.id) && p.injuryDays === 0) || null;
 }
 
+const RUN_BOOST = 1.09; // 配合打擊調整提高得分，投手防禦率同步上升
+const HIT_ADJ = -0.03, HR_ADJ = 0.98; // 全聯盟打擊環境微調
 function simulateSingleGame(home, away, isPlayoff = false) {
-  const env = state.leagueEnv || { runBase: 3.68, hitMod: -0.002, hrMod: 0.96, bbRate: 0.078, label: '投打均衡' };
+  const env = state.leagueEnv || { runBase: 3.68, hitMod: -0.002, hrMod: 0.96, bbRate: 0.078 };
   ensureSeasonStars();
-  const hSP = pickStartingPitcher(home), aSP = pickStartingPitcher(away);
-  const hLineup = gameLineup(home, isPlayoff), aLineup = gameLineup(away, isPlayoff);
-  const lineupOf = t => (t === home ? hLineup : aLineup);
-  const calcOff = (t) => { let s = 0, c = 0; lineupOf(t).forEach(sl => { const p = t.players.find(x => x.id === sl.playerId); if (p) { s += (p.meet * 0.52 + p.power * 0.48) * getCondObj(p.condition).mod; c++; } }); return c ? s / c : 50; };
-  const calcDef = (t) => { let s = 0, c = 0; lineupOf(t).forEach(sl => { const p = t.players.find(x => x.id === sl.playerId); if (p) { s += getEffectiveFielding(p, sl.defPos) * 0.5 + (p.catch ?? p.field) * 0.5; c++; } }); return c ? s / c : 50; };
-  const hPitR = hSP ? getEffectivePitcherOVR(hSP, 'SP') * getCondObj(hSP.condition).mod * (1 - hSP.fatigue * 0.002) + (boomOf(hSP) ? 10 + hSP.boom.v * 8 : 0) + (hSP.adapt || 0) * 8 : 50;
-  const aPitR = aSP ? getEffectivePitcherOVR(aSP, 'SP') * getCondObj(aSP.condition).mod * (1 - aSP.fatigue * 0.002) + (boomOf(aSP) ? 10 + aSP.boom.v * 8 : 0) + (aSP.adapt || 0) * 8 : 50;
-  const hExp = clamp(env.runBase + 0.08 + (calcOff(home) - aPitR) * 0.032 - (calcDef(away) - 55) * 0.014, 1.5, 7.6);
-  const aExp = clamp(env.runBase - 0.06 + (calcOff(away) - hPitR) * 0.032 - (calcDef(home) - 55) * 0.014, 1.4, 7.4);
-  const sampleRuns = (exp) => { const L = Math.exp(-clamp(exp, 0.5, 9.5)); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L && k < 18); return k - 1; };
-  let hScore = sampleRuns(hExp), aScore = sampleRuns(aExp), innings = 9;
-  // 例行賽最多打到 12 局
-  if (!isPlayoff) { while (hScore === aScore && innings < 12) { innings++; if (Math.random() < hExp / 16) hScore++; if (Math.random() < aExp / 16) aScore++; } }
-  else if (isPlayoff) { while (hScore === aScore && innings < 15) { innings++; if (Math.random() < hExp / 10) hScore++; if (Math.random() < aExp / 10) aScore++; } if (hScore === aScore) hScore++; }
-  if (!isPlayoff) {
-    home.runsScored += hScore; home.runsAllowed += aScore; away.runsScored += aScore; away.runsAllowed += hScore;
-    if (hScore > aScore) { home.wins++; away.losses++; } else if (aScore > hScore) { away.wins++; home.losses++; } else { home.ties++; away.ties++; }
-  }
-  const box = { homeName: home.name, awayName: away.name, homeScore: hScore, awayScore: aScore, innings, homeSP: hSP ? hSP.name : '-', awaySP: aSP ? aSP.name : '-', winPitcher: '-', losePitcher: '-', savePitcher: '-', holdPitchers: [], homeRuns: [] };
-  const applyTeam = (team, sp, oppSP, rf, ra, isW, isL) => {
-    const used = new Set(sp ? [sp.id] : []);
-    const oppPitFactor = oppSP ? clamp((oppSP.control + oppSP.breaking) / 2, 30, 99) : 55;
-    let rem = rf;
-    lineupOf(team).forEach((slot, idx) => {
-      const p = team.players.find(x => x.id === slot.playerId);
-      if (!p || p.injuryDays > 0) return;
-      const pa = idx < 5 ? randInt(3, 5) : randInt(3, 4);
-      const hitP = clamp(0.188 + env.hitMod + p.meet * getCondObj(p.condition).mod * 0.00115 - (oppPitFactor - 55) * 0.00055, 0.145, 0.335)
-        + (boomOf(p)?.type === 'hit' ? 0.035 + p.boom.v * 0.035 : 0) + (p.adapt || 0) * 0.025;
-      let ab = 0, h = 0, d = 0, t = 0, hr = 0, rbi = 0, r = 0, bb = 0, so = 0, sb = 0;
-      for (let i = 0; i < pa; i++) {
-        if (Math.random() < env.bbRate) { bb++; continue; }
-        ab++;
-        if (Math.random() < hitP) {
-          h++;
-          const elite = p.traj >= 3 ? Math.max(0, p.power - 80) * 0.003 : 0;
-          const hrProb = clamp(clamp((p.power * 0.00115 + (p.traj - 1) * 0.011 + elite) * env.hrMod * (1 + (p.adapt || 0) * 0.25), 0.008, 0.18)
-            * (boomOf(p)?.type === 'slug' ? 1.6 + p.boom.v * 0.8 : 1), 0.008, 0.38);
-          if (Math.random() < hrProb) {
-            hr++; r++; rbi += Math.min(Math.max(1, rem), randInt(1, 3)); rem = Math.max(0, rem - 1); box.homeRuns.push(`${p.name} (${team.short})`);
-          } else {
-            if (Math.random() < 0.035 && p.speed >= 70) t++; else if (Math.random() < 0.20) d++;
-            if (rem > 0 && Math.random() < 0.30) { rbi++; rem--; }
-          }
-          if (Math.random() < clamp(p.speed * 0.0020, 0.008, 0.14)) sb++;
-        } else if (Math.random() < 0.24) so++;
-      }
-      if (rem > 0 && Math.random() < 0.22) { r++; rem--; }
-      if (!isPlayoff) { p.stats.g++; p.stats.pa += pa; p.stats.ab += ab; p.stats.h += h; p.stats.d += d; p.stats.t += t; p.stats.hr += hr; p.stats.rbi += rbi; p.stats.r += r; p.stats.bb += bb; p.stats.so += so; p.stats.sb += sb; checkInjury(p, team.id === state.userTeamId); }
-    });
+  const mine = t => t.id === state.userTeamId;
+  const blank = () => ({ ab: 0, pa: 0, h: 0, d: 0, t: 0, hr: 0, rbi: 0, r: 0, bb: 0, so: 0, sb: 0, ipOuts: 0, er: 0, w: 0, l: 0, sv: 0, hld: 0, gs: 0 });
+  const line = new Map(); // 本場個人成績
+  const rec = p => line.get(p) || line.set(p, blank()).get(p);
+  const side = (team, isHome) => {
+    const slots = gameLineup(team, isPlayoff);
+    const batters = slots.map(s => ({ p: team.players.find(x => x.id === s.playerId), pos: s.defPos })).filter(b => b.p && b.p.injuryDays === 0);
+    batters.forEach(b => rec(b.p));
+    const def = batters.reduce((s, b) => s + getEffectiveFielding(b.p, b.pos) * 0.5 + (b.p.catch ?? b.p.field) * 0.5, 0) / (batters.length || 1);
+    const sp = pickStartingPitcher(team);
+    rec(sp).gs = 1;
     const ace = !!boomOf(sp);
-    const spDecision = Math.random() < (ace ? 0.92 : 0.72);
-    const spOuts = ace ? randInt(19, 24) : randInt(15, 21), spER = Math.min(ra, Math.round(ra * (spOuts / 27) * (0.75 + Math.random() * 0.5) * (ace ? 0.55 : 1)));
-    if (sp) {
-      if (!isPlayoff) { sp.stats.g++; sp.stats.gs++; sp.stats.ipOuts += spOuts; sp.stats.h += clamp(spER + randInt(2, 5) - (ace ? 1 : 0), 1, 10); sp.stats.er += spER; sp.stats.bb += randInt(0, 3); sp.stats.so += clamp(Math.round(sp.breaking * 0.05) + randInt(1, 5) + (ace ? 2 + Math.round(sp.boom.v * 3) : 0), 1, ace ? 16 : 11); if (spDecision) { if (isW) sp.stats.w++; if (isL) sp.stats.l++; } sp.fatigue = clamp(sp.fatigue + randInt(28, 42), 0, 100); checkInjury(sp, team.id === state.userTeamId); }
-      if (isW) box.winPitcher = `${sp.name} (${team.short})`; if (isL) box.losePitcher = `${sp.name} (${team.short})`;
-    }
-    const diff = rf - ra;
-    const midP = pickRelieverByRole(team, (isW && diff <= 3) ? 'SU' : (spOuts < 18 ? 'LR' : 'MR'), used);
-    if (midP) {
-      used.add(midP.id);
-      if (!spDecision && !isPlayoff) { if (isW) { midP.stats.w++; box.winPitcher = `${midP.name} (${team.short})`; } if (isL) { midP.stats.l++; box.losePitcher = `${midP.name} (${team.short})`; } }
-      if (!isPlayoff) { midP.stats.g++; midP.stats.ipOuts += Math.max(3, 24 - spOuts); midP.stats.h += randInt(0, 2); midP.stats.er += Math.max(0, Math.round((ra - spER) * (0.7 + Math.random() * 0.3))); midP.stats.bb += randInt(0, 1); midP.stats.so += randInt(0, 3); if (isW && diff > 0 && diff <= 3) { midP.stats.hld++; box.holdPitchers.push(midP.name); } midP.fatigue = clamp(midP.fatigue + randInt(14, 24), 0, 100); }
-    }
-    const clRaw = team.closerId ? team.players.find(x => x.id === team.closerId && x.injuryDays === 0) : null;
-    const clP = clRaw && clRaw.fatigue < 60 && Math.random() < 0.72 ? clRaw : null;
-    if (isW && diff >= 1 && diff <= 3 && clP && !used.has(clP.id)) {
-      if (!isPlayoff) {
-        const clER = Math.random() < 0.12 ? 1 : 0;
-        const clH = clamp(clER + (Math.random() < 0.35 ? 1 : 0), 0, 2);
-        const clBB = Math.random() < 0.22 ? 1 : 0;
-        clP.stats.g++; clP.stats.ipOuts += 3; clP.stats.h += clH; clP.stats.er += clER; clP.stats.bb += clBB; clP.stats.so += randInt(0, 2); clP.stats.sv++;
-        clP.fatigue = clamp(clP.fatigue + randInt(15, 25), 0, 100);
-      }
-      box.savePitcher = `${clP.name} (${team.short})`;
-    }
+    return { team, isHome, batters, def, sp, ace, next: 0, runs: 0, line: [], pitcher: sp, used: new Set([sp.id]), entries: [{ p: sp, lead: 0 }],
+      limit: ace ? randInt(19, 25) : randInt(15, 21) + (sp.stamina >= 80 ? 2 : 0) };
   };
-  applyTeam(home, hSP, aSP, hScore, aScore, hScore > aScore, hScore < aScore);
-  applyTeam(away, aSP, hSP, aScore, hScore, aScore > hScore, aScore < hScore);
-  return box;
+  const H = side(home, true), A = side(away, false);
+  const rating = p => getEffectivePitcherOVR(p, p.pos) * getCondObj(p.condition).mod * (1 - (p === H.sp || p === A.sp ? p.fatigue * 0.002 : p.fatigue * 0.001))
+    + (boomOf(p) ? 10 + p.boom.v * 8 : 0) + (p.adapt || 0) * 8 + lv(p, 'CONTROL') * 3 + lv(p, 'CLOSER') * 2 - bad(p, 'HRPRONE') * 4 - bad(p, 'WILD') * 3;
+  let lead = null, winP = null, loseP = null, gwBatter = null, inning = 0;
+  const homeRuns = [];
+
+  // 換投
+  function changePitcher(def, off) {
+    const margin = def.runs - off.runs, save = margin >= 1 && margin <= 3;
+    const current = def.pitcher;
+    const starting = current === def.sp;
+    const spDone = rec(current).ipOuts >= def.limit || rec(current).er >= (def.ace ? 6 : 5);
+    if (starting && !spDone) return;
+    const closer = def.team.players.find(x => x.id === def.team.closerId && x.injuryDays === 0 && !def.used.has(x.id) && x.fatigue < 70);
+    const next = inning >= 9 && save && closer && Math.random() < 0.72 ? closer
+      : pickRelieverByRole(def.team, inning >= 7 && save ? 'SU' : inning <= 6 ? 'LR' : 'MR', new Set([...def.used, def.team.closerId]));
+    if (!next) return;
+    def.pitcher = next;
+    def.used.add(next.id);
+    def.entries.push({ p: next, lead: margin });
+  }
+
+  function score(off, def, runner, batter) {
+    off.runs++;
+    off.line[inning - 1]++;
+    rec(runner.p).r++;
+    if (runner.earned) rec(runner.pitcher).er++;
+    if (batter) rec(batter).rbi++;
+    const now = H.runs > A.runs ? H : A.runs > H.runs ? A : null;
+    if (now !== lead) {
+      lead = now;
+      winP = now ? now.pitcher : null;
+      loseP = now ? runner.pitcher : null;
+      gwBatter = now ? batter || runner.p : null;
+    }
+  }
+
+  function halfInning(off, def) {
+    off.line.push(0);
+    const walkOff = () => off.isHome && inning >= 9 && H.runs > A.runs;
+    if (inning > 1 || def.pitcher !== def.sp) changePitcher(def, off);
+    let outs = 0, bases = [null, null, null];
+    while (outs < 3 && !walkOff()) {
+      const b = off.batters[off.next++ % off.batters.length].p, p = def.pitcher, s = rec(b), ps = rec(p);
+      const runner = (who, earned = true) => ({ p: who, pitcher: p, earned });
+      const out = n => { const k = Math.min(n, 3 - outs); outs += k; ps.ipOuts += k; };
+      const pr = rating(p) - 68, cond = getCondObj(b.condition).mod;
+      s.pa++;
+      ps.faced = (ps.faced || 0) + 1;
+      const bbP = clamp(env.bbRate - 0.012 + (68 - (p.control || 68)) * 0.0006 + lv(b, 'EYE') * 0.025 + bad(p, 'WILD') * 0.02, 0.03, 0.18);
+      if (Math.random() < bbP) {
+        s.bb++; ps.bb = (ps.bb || 0) + 1;
+        if (bases[0]) {
+          if (bases[1]) { if (bases[2]) score(off, def, bases[2], b); bases[2] = bases[1]; }
+          bases[1] = bases[0];
+        }
+        bases[0] = runner(b);
+        continue;
+      }
+      const scoring = bases[1] || bases[2];
+      const hitP = clamp(0.199 + HIT_ADJ + env.hitMod + b.meet * cond * 0.00115 - pr * 0.0016 - (def.def - 65) * 0.0006
+        + (boomOf(b)?.type === 'hit' ? 0.035 + b.boom.v * 0.035 : 0) + (b.adapt || 0) * 0.025 + lv(b, 'HITTER') * 0.016
+        + (scoring ? lv(b, 'CLUTCH') * 0.03 : 0) - bad(b, 'KMAN') * 0.018 - (inning > 9 ? 0.06 : 0), 0.1, 0.4);
+      if (Math.random() < hitP) {
+        s.ab++; s.h++; ps.h = (ps.h || 0) + 1;
+        const elite = b.traj >= 3 ? Math.max(0, b.power - 80) * 0.003 : 0;
+        const hrP = clamp(clamp((b.power * 0.00115 + (b.traj - 1) * 0.011 + elite) * env.hrMod * (1 + (b.adapt || 0) * 0.25) * (1 + lv(b, 'POWER') * 0.18) * 1.17 * HR_ADJ, 0.009, 0.23)
+          * (boomOf(b)?.type === 'slug' ? 1.6 + b.boom.v * 0.8 : 1) * clamp(1 - pr * 0.009, 0.5, 1.4), 0.005, 0.38);
+        if (Math.random() < hrP) {
+          s.hr++;
+          homeRuns.push(`${b.name} (${off.team.short})`);
+          [bases[2], bases[1], bases[0], runner(b)].forEach(r => r && score(off, def, r, b));
+          bases = [null, null, null];
+          continue;
+        }
+        const roll = Math.random();
+        const size = roll < 0.03 && b.speed >= 70 ? 3 : roll < 0.21 ? 2 : 1;
+        if (size === 2) s.d++;
+        if (size === 3) s.t++;
+        const nextBases = [null, null, null];
+        for (let i = 2; i >= 0; i--) {
+          const r = bases[i];
+          if (!r) continue;
+          let to = i + size;
+          if (size === 1 && i === 1 && Math.random() < 0.5) to = 3;
+          if (size === 1 && i === 0 && !nextBases[2] && Math.random() < 0.28) to = 2;
+          if (size === 2 && i === 0 && Math.random() < 0.45) to = 3;
+          if (to >= 3) score(off, def, r, b);
+          else nextBases[to] = r;
+          if (walkOff()) break;
+        }
+        nextBases[size - 1] = runner(b);
+        bases = nextBases;
+      } else if (Math.random() < 0.015) { // 失誤上壘：不算自責分
+        s.ab++;
+        if (bases[2]) score(off, def, bases[2], null);
+        bases = [runner(b, false), bases[0], bases[1]];
+      } else {
+        const kP = clamp(0.25 + pr * 0.003 - (b.meet - 65) * 0.003 + lv(p, 'K') * 0.06 + (boomOf(p) ? 0.06 : 0), 0.08, 0.55);
+        if (Math.random() < kP) { s.ab++; s.so++; ps.so++; out(1); }
+        else if (bases[2] && outs < 2 && Math.random() < 0.2) { out(1); const r = bases[2]; bases[2] = null; score(off, def, r, b); } // 高飛犧牲打
+        else if (bases[0] && outs < 2 && Math.random() < 0.22) { s.ab++; bases[0] = null; out(2); } // 雙殺
+        else {
+          s.ab++; out(1);
+          if (outs < 3 && bases[1] && !bases[2] && Math.random() < 0.3) { bases[2] = bases[1]; bases[1] = null; }
+        }
+      }
+      // 盜壘
+      const r1 = bases[0];
+      if (r1 && !bases[1] && outs < 3 && Math.random() < clamp((r1.p.speed - 55) * 0.0035 * (1 + lv(r1.p, 'SPEED')), 0, 0.3)) {
+        if (Math.random() < 0.72) { rec(r1.p).sb++; bases[1] = r1; bases[0] = null; }
+        else { bases[0] = null; out(1); }
+      }
+    }
+  }
+
+  const maxInning = isPlayoff ? 30 : 12;
+  while (inning < maxInning) {
+    inning++;
+    halfInning(A, H);
+    if (inning >= 9 && H.runs > A.runs) { H.line.push('X'); break; }
+    halfInning(H, A);
+    if (inning >= 9 && H.runs !== A.runs) break;
+  }
+  if (isPlayoff && H.runs === A.runs) { H.runs++; H.line[H.line.length - 1]++; lead = H; winP = H.pitcher; loseP = A.pitcher; }
+
+  // 勝敗投、救援、中繼
+  const winner = lead, loser = lead === H ? A : H;
+  let save = null;
+  const holds = [];
+  if (winner) {
+    if (winP === winner.sp && rec(winner.sp).ipOuts < 15) winP = winner.entries[1]?.p || winP;
+    rec(winP).w = 1;
+    rec(loseP).l = 1;
+    const last = winner.entries.at(-1);
+    if (last.p !== winP && last.p !== winner.sp && last.lead >= 1 && last.lead <= 3) { save = last.p; rec(save).sv = 1; }
+  }
+  [H, A].forEach(t => t.entries.slice(1).forEach((e, i, arr) => {
+    const finished = i === arr.length - 1;
+    if (!finished && e.p !== winP && e.p !== loseP && e.lead >= 1 && e.lead <= 3 && rec(e.p).ipOuts > 0) { rec(e.p).hld = 1; holds.push(e.p.name); }
+  }));
+
+  if (!isPlayoff) {
+    home.runsScored += H.runs; home.runsAllowed += A.runs; away.runsScored += A.runs; away.runsAllowed += H.runs;
+    if (H.runs > A.runs) { home.wins++; away.losses++; } else if (A.runs > H.runs) { away.wins++; home.losses++; } else { home.ties++; away.ties++; }
+    [H, A].forEach(t => {
+      const pitchers = t.entries.map(e => e.p);
+      [...t.batters.map(b => b.p), ...pitchers].forEach(p => {
+        const s = rec(p);
+        p.stats.g++;
+        Object.keys(p.stats).forEach(k => { if (k !== 'g' && typeof s[k] === 'number') p.stats[k] += s[k]; });
+        if (pitchers.includes(p)) p.fatigue = clamp(p.fatigue + (p === t.sp ? randInt(28, 42) : randInt(14, 24)), 0, 100);
+        checkInjury(p, mine(t.team));
+      });
+    });
+  }
+  const tag = (p, t) => (p ? `${p.name} (${t.team.short})` : '-');
+  return {
+    homeName: home.name, awayName: away.name, homeScore: H.runs, awayScore: A.runs, innings: inning, homeLine: H.line, awayLine: A.line,
+    homeSP: H.sp.name, awaySP: A.sp.name, winPitcher: winner ? tag(winP, winner) : '-', losePitcher: winner ? tag(loseP, loser) : '-',
+    savePitcher: tag(save, winner || H), gwRbi: winner && gwBatter ? tag(gwBatter, winner) : undefined, holdPitchers: holds, homeRuns
+  };
 }
 
 function checkInjury(player, isUserTeam) {
