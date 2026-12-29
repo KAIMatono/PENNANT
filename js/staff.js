@@ -1,7 +1,7 @@
 // ===== 教練團、球探、挑戰大聯盟 =====
 const ROLES = { bat: '打擊教練', pit: '投手教練', def: '守備教練', fit: '體能教練', scout: '球探' };
 const ROLE_FX = { bat: '野手休季可能多 1 點成長', pit: '投手休季可能多 1 點成長', def: '年輕野手守備可能成長', fit: '降低受傷機率', scout: '決定選秀情報的多寡與清晰度' };
-const PAY = [0, 1500, 3000, 6000, 12000, 24000];
+const PAY = [0, 500, 1000, 2000, 3500, 6000];
 const ORIGINS = ['高校生', '大學生', '社會人'];
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 const myTeam = p => getUserTeam().players.some(x => x.id === p.id);

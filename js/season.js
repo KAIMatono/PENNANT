@@ -428,9 +428,11 @@ function settleSeasonRevenue() {
   const champId = state.playoffs.championship.winnerId;
   state.teams.forEach(t => {
     const rank = getStandings(t.league).findIndex(x => x.id === t.id) + 1;
-    const revenue = 32000 + t.wins * 550 + (state.leagueSize + 1 - rank) * 4500 + (t.id === champId ? 20000 : 0);
+    // 基本收入（轉播與贊助）＋勝場票房＋名次＋季後賽與日本一獎金
+    const revenue = 50000 + t.wins * 650 + (state.leagueSize + 1 - rank) * 5000 + (rank <= 3 ? 10000 : 0) + (t.id === champId ? 30000 : 0);
     const payroll = t.players.reduce((s, p) => s + p.salary, 0);
     t.funds += revenue - Math.round(payroll * 0.40);
+    if (t.id === state.userTeamId) addNews('財務', `本季收入 ${formatMoney(revenue)} 萬，年薪支出 ${formatMoney(Math.round(payroll * 0.40))} 萬，結餘資金 ${formatMoney(t.funds)} 萬`);
   });
 }
 

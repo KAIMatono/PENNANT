@@ -260,3 +260,9 @@ body.ui-mode-mobile .stats-toolbar .qual-btn { order: 3; flex: 1 0 100%; }
 .lineup-pill { flex: 1 1 6rem; }
 @media (min-width: 768px) { .lineup-pill { max-width: 13rem; } }
 body.ui-mode-mobile .pit-mini { display: flex !important; }
+
+/* 成績排行：手機可左右滑動 */
+#view-stats, #view-stats div { min-width: 0; }
+body .stats-scroll { display: block; width: 100%; max-width: 100%; overflow-x: auto !important; touch-action: pan-x pan-y; }
+body .stats-scroll table { table-layout: auto !important; width: max-content !important; min-width: 100% !important; }
+body .stats-scroll th, body .stats-scroll td { white-space: nowrap !important; max-width: none !important; overflow: visible !important; }
