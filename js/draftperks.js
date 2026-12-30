@@ -45,3 +45,23 @@ ensureProspects = function () {
   }
   [...list].filter(p => !p.gem).sort(() => Math.random() - 0.5).slice(0, draftPerk().gems).forEach(p => { p.gem = true; });
 };
+
+// 選秀畫面：本隊各守位人數
+function rosterCountHtml() {
+  const players = getUserTeam().players;
+  const groups = [['SP', '先發'], ['RP', '中繼'], ['CP', '守護神'], ['C', '捕手'], ['1B', '一壘'], ['2B', '二壘'], ['3B', '三壘'], ['SS', '游擊'], ['OF', '外野']];
+  const cells = groups.map(([code, name]) => {
+    const list = players.filter(p => (p.type === 'PIT' ? p.pos === code : posGroup(p.pos) === code));
+    const young = list.filter(p => p.age <= 25).length;
+    return `<div class="bg-slate-800 rounded-lg px-2 py-1.5 text-center whitespace-nowrap"><div class="text-[11px] text-slate-400">${name}</div>
+      <div class="text-lg font-black text-white">${list.length}</div><div class="text-[10px] text-emerald-300">25歲下 ${young}</div></div>`;
+  }).join('');
+  const pitchers = players.filter(p => p.type === 'PIT').length;
+  return `<div class="pawa-card p-3 mb-3"><div class="text-xs font-black text-amber-300 mb-2">本隊陣容：共 ${players.length} 人（投手 ${pitchers}・野手 ${players.length - pitchers}）</div>
+    <div class="grid grid-cols-3 sm:grid-cols-9 gap-1.5">${cells}</div></div>`;
+}
+const draftRoster = renderOffseasonBody;
+renderOffseasonBody = function () {
+  draftRoster();
+  if (state.phase === PHASES.OFF_DRAFT) document.getElementById('view-offseason').insertAdjacentHTML('afterbegin', rosterCountHtml());
+};
