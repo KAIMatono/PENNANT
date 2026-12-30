@@ -166,7 +166,8 @@ function simulateSingleGame(home, away, isPlayoff = false) {
   };
   const H = side(home, true), A = side(away, false);
   const rating = p => getEffectivePitcherOVR(p, p.pos) * getCondObj(p.condition).mod * (1 - (p === H.sp || p === A.sp ? p.fatigue * 0.002 : p.fatigue * 0.001))
-    + (boomOf(p) ? 10 + p.boom.v * 8 : 0) + (p.adapt || 0) * 8 + lv(p, 'CONTROL') * 3 + lv(p, 'CLOSER') * 2 - bad(p, 'HRPRONE') * 4 - bad(p, 'WILD') * 3;
+    + (boomOf(p) ? 10 + p.boom.v * 8 : 0) + (p.adapt || 0) * 8 + lv(p, 'CONTROL') * 3 + lv(p, 'CLOSER') * 2 - bad(p, 'HRPRONE') * 4 - bad(p, 'WILD') * 3
+    - rolePenalty(p, p === H.sp || p === A.sp ? 'SP' : p.id === H.team.closerId || p.id === A.team.closerId ? 'CP' : 'RP');
   let lead = null, winP = null, loseP = null, gwBatter = null, inning = 0;
   const homeRuns = [];
 

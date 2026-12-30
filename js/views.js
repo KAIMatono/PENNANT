@@ -443,11 +443,12 @@ function renderOffseason() {
 }
 
 function renderPosTraining(p, pendingMap, remPts) {
-  const items = TRAIN_POSITIONS.filter(g => g !== posGroup(p.pos)).map(g => {
+  const pit = p.type === 'PIT';
+  const items = (pit ? Object.keys(PITCH_ROLES) : TRAIN_POSITIONS).filter(g => g !== (pit ? p.pos : posGroup(p.pos))).map(g => {
     const key = 'pos_' + g, add = pendingMap[key] || 0;
     let level = getPosLevel(p, g), prog = (p.posProgress?.[g] || 0) + add;
     while (level < 2 && prog >= 10) { level++; prog -= 10; }
-    const name = g === 'OF' ? '外' : POS_ZH[g];
+    const name = pit ? PITCH_ROLES[g] : g === 'OF' ? '外' : POS_ZH[g];
     const text = level >= 2 ? '完全' : `${level ? '半熟' : '未學'} ${prog}/10`;
     const b = (fn, sign, off) => `<button onclick="${fn}('${p.id}','${key}')" ${off ? 'disabled' : ''} class="w-7 py-0.5 rounded bg-slate-800 text-white text-xs font-black ${off ? 'opacity-30' : 'hover:bg-blue-700'}">${sign}</button>`;
     return `<div class="bg-slate-950/70 border ${add ? 'border-emerald-500/60' : 'border-slate-800'} rounded-lg p-1.5 flex items-center justify-between gap-1">
@@ -456,7 +457,7 @@ function renderPosTraining(p, pendingMap, remPts) {
       ${b('addPendingTrainingPoint', '+', level >= 2 || remPts < 1)}
     </div>`;
   }).join('');
-  return `<div class="text-[11px] font-bold text-slate-400">守位訓練（10 點半熟：守備力一半；再 10 點完全熟練）</div>
+  return `<div class="text-[11px] font-bold text-slate-400">${pit ? '適性訓練（10 點半熟：可上場但壓制力略降；再 10 點完全熟練）' : '守位訓練（10 點半熟：守備力一半；再 10 點完全熟練）'}</div>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">${items}</div>`;
 }
 
@@ -794,7 +795,7 @@ function renderOffseasonBody() {
                 </div>`;
               }).join('')}
             </div>
-            ${p.type === 'BAT' ? renderPosTraining(p, pendingMap, remPts) : ''}
+            ${renderPosTraining(p, pendingMap, remPts)}
           </div>`;
         }).join('')}
       </div>
