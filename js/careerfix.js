@@ -108,3 +108,44 @@ cardHooks.push({
     document.querySelectorAll('#modal-body tbody tr').forEach(row => { if (row.textContent.includes('本季')) row.remove(); });
   }
 });
+
+// 依新聞的出走／歸國年份，把旅外期間沒出賽的年度（含舊版誤記成本隊的）改標大聯盟
+function labelMlbYears() {
+  const spans = new Map();
+  [...(state.news || [])].sort((a, b) => a.year - b.year).forEach(n => {
+    if (n.tag !== '大聯盟') return;
+    const words = n.text.split(' ');
+    if (n.text.includes('挑戰大聯盟')) spans.set(words[1], [...(spans.get(words[1]) || []), { from: n.year + 1 }]);
+    else if (n.text.includes('歸國')) {
+      const span = spans.get(words[0])?.at(-1);
+      if (span) span.to = n.year;
+    }
+  });
+  const all = state.teams.flatMap(t => t.players);
+  // 同名球員無法分辨是誰出走：只處理有旅外紀錄的那位，沒有紀錄時僅限姓名唯一
+  const isHim = p => p.mlbFrom || all.filter(x => x.name === p.name).length === 1;
+  state.teams.forEach(t => t.players.forEach(p => (isHim(p) ? spans.get(p.name) || [] : []).forEach(({ from, to }) => {
+    const end = Math.min(to ?? state.year - 1, state.year - 1);
+    // 本季剛歸國、尚未結算的年度也算旅外
+    const last = to === state.year && !p.stats?.g ? state.year : end;
+    if (last < from) return;
+    (p.history || []).forEach(h => { if (h.year >= from && h.year <= last && !h.stats?.g) h.teamShort = '大聯盟'; });
+    fillMlbYears(p, from, last);
+    if (to === state.year) delete p.seasonTeam; // 避免開季時又記一列本隊 0 成績
+  })));
+}
+enterHooks.push({ before() { labelMlbYears(); } });
+cardHooks.push({
+  before() { labelMlbYears(); },
+  after(id) {
+    const p = state.teams.flatMap(t => t.players).find(x => x.id === id);
+    // 歸國的那個休季：已有該年的大聯盟列，就不再顯示本季列
+    if (!p?.history?.some(h => h.year === state.year && h.teamShort === '大聯盟')) return;
+    document.querySelectorAll('#modal-body tbody tr').forEach(row => { if (row.textContent.includes('本季')) row.remove(); });
+  }
+});
+const seasonMlbLabel = startNextSeason;
+startNextSeason = function (...args) {
+  labelMlbYears();
+  return seasonMlbLabel(...args);
+};
