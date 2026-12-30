@@ -52,16 +52,41 @@ function rosterCountHtml() {
   const groups = [['SP', '先發'], ['RP', '中繼'], ['CP', '守護神'], ['C', '捕手'], ['1B', '一壘'], ['2B', '二壘'], ['3B', '三壘'], ['SS', '游擊'], ['OF', '外野']];
   const cells = groups.map(([code, name]) => {
     const list = players.filter(p => (p.type === 'PIT' ? p.pos === code : posGroup(p.pos) === code));
-    const young = list.filter(p => p.age <= 25).length;
-    return `<div class="bg-slate-800 rounded-lg px-2 py-1.5 text-center whitespace-nowrap"><div class="text-[11px] text-slate-400">${name}</div>
-      <div class="text-lg font-black text-white">${list.length}</div><div class="text-[10px] text-emerald-300">25歲下 ${young}</div></div>`;
+    return `<span class="whitespace-nowrap bg-slate-800 rounded px-1.5 py-0.5">${name} <b class="text-white">${list.length}</b><span class="text-emerald-300">(${list.filter(p => p.age <= 25).length})</span></span>`;
   }).join('');
-  const pitchers = players.filter(p => p.type === 'PIT').length;
-  return `<div class="pawa-card p-3 mb-3"><div class="text-xs font-black text-amber-300 mb-2">本隊陣容：共 ${players.length} 人（投手 ${pitchers}・野手 ${players.length - pitchers}）</div>
-    <div class="grid grid-cols-3 sm:grid-cols-9 gap-1.5">${cells}</div></div>`;
+  return `<div class="flex flex-wrap items-center gap-1 mb-2 text-[11px] text-slate-400">${cells}<span class="whitespace-nowrap">共 ${players.length} 人・( ) 為 25 歲以下</span></div>`;
 }
 const draftRoster = renderOffseasonBody;
 renderOffseasonBody = function () {
   draftRoster();
   if (state.phase === PHASES.OFF_DRAFT) document.getElementById('view-offseason').insertAdjacentHTML('afterbegin', rosterCountHtml());
+};
+
+// ===== 契約更改／戰力外名單排序 =====
+let listSort = 'default';
+const POS_ORDER = ['SP', 'RP', 'CP', 'C', '1B', '2B', '3B', 'SS', 'OF'];
+const posRank = p => POS_ORDER.indexOf(p.type === 'PIT' ? p.pos : posGroup(p.pos));
+const SORTERS = {
+  ovr: (a, b) => getPlayerOVR(b) - getPlayerOVR(a),
+  young: (a, b) => a.age - b.age || getPlayerOVR(b) - getPlayerOVR(a),
+  old: (a, b) => b.age - a.age || getPlayerOVR(b) - getPlayerOVR(a),
+  pos: (a, b) => posRank(a) - posRank(b) || getPlayerOVR(b) - getPlayerOVR(a)
+};
+function setListSort(key) { listSort = key; renderOffseason(); }
+
+const sortedBody = renderOffseasonBody;
+renderOffseasonBody = function () {
+  if (state.phase !== PHASES.OFF_CONTRACT_RELEASE && state.phase !== PHASES.OFF_CLAIMS) return sortedBody();
+  const team = getUserTeam(), os = state.offseason;
+  const roster = team.players, pool = os.releasedPool;
+  // 只在繪製時換順序，畫完還原
+  if (SORTERS[listSort]) {
+    team.players = [...roster].sort(SORTERS[listSort]);
+    if (pool) os.releasedPool = [...pool].sort(SORTERS[listSort]);
+  }
+  try { sortedBody(); } finally { team.players = roster; os.releasedPool = pool; }
+  const card = document.querySelector('#view-offseason .pawa-card');
+  card?.firstElementChild.insertAdjacentHTML('afterend', `<div class="flex flex-wrap items-center gap-1.5">
+    <span class="text-xs font-bold text-slate-400">排序：</span>${[['default', '預設'], ['ovr', '總評'], ['young', '年齡小'], ['old', '年齡大'], ['pos', '守位']]
+      .map(([k, t]) => `<button onclick="setListSort('${k}')" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-black ${listSort === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">${t}</button>`).join('')}</div>`);
 };
