@@ -70,7 +70,23 @@ function answerRetire(keep) {
   }
   saveGameToStorage();
   renderOffseason();
+  const hall = (state.hallOfFame || []).at(-1);
+  if (hall && hall.name === p?.name && hall.year === state.year) return openFarewell(hall);
   openRetireWish();
+}
+// 名人堂級球星的引退儀式，可選擇永久欠番
+function openFarewell(e) {
+  openModal('🎌 引退儀式', `<div class="text-center bg-slate-800 border border-amber-500/40 rounded-xl p-4">
+    <div class="text-2xl font-black text-amber-300">${e.name}</div><div class="text-xs text-slate-400">${e.age} 歲引退${e.club ? '・名球會' : ''}</div>
+    <div class="text-sm font-bold mt-2">${e.line}</div><p class="text-sm mt-3">全場球迷起立鼓掌，感謝多年的付出。</p>
+    ${Number.isInteger(e.number) ? `<button id="retire-num" class="mt-2 px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-black whitespace-nowrap">永久欠番 ${e.number} 號</button>` : ''}</div>`,
+  '<button onclick="closeModal();openRetireWish()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-black">繼續</button>');
+  const btn = document.getElementById('retire-num');
+  if (btn) btn.onclick = () => {
+    retireNumber(e.teamId, e.number, e.name);
+    btn.disabled = true;
+    btn.textContent = '已列為永久欠番';
+  };
 }
 const noticeRetire = setupOffseasonFANotice;
 setupOffseasonFANotice = function (...args) {
