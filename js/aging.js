@@ -92,3 +92,14 @@ cardHooks.push({
       `<div class="mb-2 text-xs font-bold text-rose-300">本季衰退：${p.lastDecline}</div>`);
   }
 });
+
+// 引退機率：年齡決定基本值，能力越好、出賽越多越不想退
+function retireOdds(p, peak) {
+  const base = p.age >= peak.retire ? 0.65 : p.age >= peak.retire - 2 ? 0.18 : 0.01;
+  const ovr = getPlayerOVR(p);
+  const byAbility = ovr >= 75 ? 0.1 : ovr >= 65 ? 0.3 : ovr >= 55 ? 0.7 : 1.3;
+  const s = p.stats || {};
+  const regular = p.type === 'BAT' ? s.g >= 80 : s.g >= 30 || s.ipOuts >= 300;
+  const floor = p.age >= 44 ? 0.6 : p.age >= 42 ? 0.25 : 0; // 年紀太大還是可能退
+  return Math.max(floor, Math.min(0.9, base * byAbility * (regular ? 0.6 : 1)));
+}

@@ -58,7 +58,7 @@ function processRetirementsAndAIReleases() {
     const keep = [];
     t.players.forEach(p => {
       const peak = GROWTH_PEAK_AGE[p.growth] || GROWTH_PEAK_AGE['普通'];
-      if (p.age >= 33 && Math.random() < (p.age >= peak.retire ? 0.65 : (p.age >= peak.retire - 2 ? 0.18 : 0.01))) {
+      if (p.age >= 33 && Math.random() < retireOdds(p, peak)) {
         if (t.id === state.userTeamId) { os.retireWishes.push(p.id); keep.push(p); return; }
         updateTeamRecordsWithPlayer(t, p, state.year);
         os.retiredByTeam[t.id].push({ name: p.name, age: p.age, pos: p.pos });
