@@ -333,6 +333,10 @@ function renderStats() {
 
   const dir = statsSortDir === 'asc' ? 1 : -1;
   const rows = candidatePool.sort((a, b) => {
+    if (statsType !== 'BAT' && (statsLeaderKey === 'era' || statsLeaderKey === 'whip')) {
+      const idle = !a.stats.ipOuts - !b.stats.ipOuts; // 還沒出賽的排最後
+      if (idle) return idle;
+    }
     if (statsType === 'BAT') {
       const ma = calcBatMetrics(a.stats), mb = calcBatMetrics(b.stats);
       const getVal = (p, m) => {
@@ -391,7 +395,7 @@ function renderStats() {
           <thead class="bg-slate-800 text-slate-400">
             ${statsType === 'BAT'
               ? `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">PA</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('avg')">打擊率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('h')">安打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('hr')">全壘打</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('rbi')">打點</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('sb')">盜壘</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('ops')">OPS</th></tr>`
-              : `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">IP</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('era')">防禦率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('w')">勝投</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('sv')">救援</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('hld')">中繼</th><th class="p-2">WHIP</th></tr>`}
+              : `<tr><th class="p-2">球員</th><th class="p-2">隊</th><th class="p-2">IP</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('era')">防禦率</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('w')">勝投</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('sv')">救援</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('hld')">中繼</th><th class="p-2 cursor-pointer" onclick="toggleStatsSort('so')">三振</th><th class="p-2">WHIP</th></tr>`}
           </thead>
           <tbody class="divide-y divide-slate-800">
             ${rows.map(p => {
@@ -420,7 +424,7 @@ function renderStats() {
                 <td class="p-2 text-slate-300">${m.ipStr}</td>
                 <td class="p-2 text-cyan-400 font-black">${m.eraStr}</td>
                 <td class="p-2">${p.stats.w || 0}</td>
-                <td class="p-2 text-pink-400">${p.stats.sv || 0}</td><td class="p-2 text-emerald-400">${p.stats.hld || 0}</td>
+                <td class="p-2 text-pink-400">${p.stats.sv || 0}</td><td class="p-2 text-emerald-400">${p.stats.hld || 0}</td><td class="p-2">${p.stats.so || 0}</td>
                 <td class="p-2">${m.whipStr}</td>
               </tr>`;
             }).join('') || `<tr><td colspan="7" class="p-4 text-center text-slate-500">目前尚無符合條件的選手</td></tr>`}

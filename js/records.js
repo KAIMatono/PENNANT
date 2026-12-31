@@ -49,9 +49,9 @@ retireCeremony = function (t, p) {
 function retiredCard(i) {
   const e = state.hallOfFame[i], r = e.record;
   const bat = r?.type === 'BAT';
-  const cols = bat ? ['出賽', '打擊率', '安打', '全壘打', '打點', '盜壘'] : ['登板', '局數', '防禦率', '勝', '敗', '救援', '中繼'];
+  const cols = bat ? ['出賽', '打擊率', '安打', '全壘打', '打點', '盜壘'] : ['登板', '局數', '防禦率', '勝', '敗', '救援', '中繼', '三振'];
   const cells = s => (bat ? [s.g, (s.ab ? s.h / s.ab : 0).toFixed(3).replace(/^0/, ''), s.h, s.hr, s.rbi, s.sb]
-    : [s.g, `${Math.floor((s.ipOuts || 0) / 3)}.${(s.ipOuts || 0) % 3}`, (s.ipOuts ? s.er * 27 / s.ipOuts : 0).toFixed(2), s.w, s.l, s.sv, s.hld])
+    : [s.g, `${Math.floor((s.ipOuts || 0) / 3)}.${(s.ipOuts || 0) % 3}`, (s.ipOuts ? s.er * 27 / s.ipOuts : 0).toFixed(2), s.w, s.l, s.sv, s.hld, s.so])
     .map(v => `<td class="p-2 text-right">${v || 0}</td>`).join('');
   const table = r ? `<div class="stats-scroll overflow-x-auto"><table class="w-full text-xs tabular-nums"><tr class="text-slate-400"><th class="p-2 text-left">年度</th><th class="p-2 text-left">球隊</th>${cols.map(c => `<th class="p-2 text-right">${c}</th>`).join('')}</tr>
     ${r.history.map(h => `<tr class="border-t border-slate-800"><td class="p-2">${h.year}</td><td class="p-2">${h.teamShort}</td>${cells(h.stats)}</tr>`).join('')}

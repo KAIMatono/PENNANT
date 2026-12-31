@@ -18,7 +18,7 @@ function buildDates(year, count) {
   return Array.from({ length: count }, (_, i) => avail[Math.round(i * (avail.length - 1) / Math.max(1, count - 1))]);
 }
 
-generateSchedule = function () {
+function generateSchedule() {
   const [ce, pa] = ['中央聯盟', '太平洋聯盟'].map(lg => state.teams.filter(t => t.league === lg));
   const n = ce.length, m = calendarMarks(state.year), dates = buildDates(state.year, state.seasonGames);
   const game = (a, b, league, flip) => {
@@ -44,7 +44,7 @@ generateSchedule = function () {
   });
   state.dates = dates;
   state.currentDay = 0;
-};
+}
 
 // 舊存檔補上日期；還沒開打的球季直接換新賽程
 function ensureCalendar() {
@@ -101,15 +101,6 @@ function simulateTo(index) {
   if (count <= 0) return showToast('已經過了這個時間點', 'info');
   simulateDays(count);
 }
-const simulateWeek = () => {
-  let i = state.currentDay + 1;
-  while (i < state.dates.length && new Date(state.dates[i]).getUTCDay() > new Date(state.dates[i - 1]).getUTCDay() && Date.parse(state.dates[i]) - Date.parse(state.dates[i - 1]) < 7 * DAY_MS) i++;
-  simulateTo(i);
-};
-const simulateMonth = () => {
-  const month = state.dates[state.currentDay]?.slice(0, 7);
-  simulateTo(state.dates.filter(d => d.slice(0, 7) <= month).length);
-};
 
 function jumpTo(node) {
   closeModal();

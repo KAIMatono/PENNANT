@@ -233,10 +233,6 @@
 body.ui-mode-mobile .hdr-tools { position: absolute; top: 0.6rem; right: 0.75rem; }
 body.ui-mode-mobile #hdr-team-name { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* 球員卡成績表：手機版也可左右滑動、不換行 */
-body .stats-scroll { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
-body .stats-scroll table { table-layout: auto; width: max-content; min-width: 100%; }
-body .stats-scroll th, body .stats-scroll td { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
 
 /* 手機版排行：本隊/全聯盟與野手/投手同一行 */
 body.ui-mode-mobile .stats-toolbar { justify-content: flex-start; }
@@ -261,8 +257,12 @@ body.ui-mode-mobile .stats-toolbar .qual-btn { order: 3; flex: 1 0 100%; }
 @media (min-width: 768px) { .lineup-pill { max-width: 13rem; } }
 body.ui-mode-mobile .pit-mini { display: flex !important; }
 
-/* 成績排行：手機可左右滑動 */
+
+
+/* 可左右滑動的成績表（手機版舊樣式會關掉捲動，需要較高優先權） */
 #view-stats, #view-stats div { min-width: 0; }
-body .stats-scroll { display: block; width: 100%; max-width: 100%; overflow-x: auto !important; touch-action: pan-x pan-y; }
-body .stats-scroll table { table-layout: auto !important; width: max-content !important; min-width: 100% !important; }
-body .stats-scroll th, body .stats-scroll td { white-space: nowrap !important; max-width: none !important; overflow: visible !important; }
+body .stats-scroll.stats-scroll, body.ui-mode-mobile .stats-scroll.overflow-x-auto {
+  display: block; width: 100%; max-width: 100%; overflow-x: auto !important; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
+}
+body .stats-scroll table, body.ui-mode-mobile .stats-scroll table { table-layout: auto !important; width: max-content !important; min-width: 100% !important; }
+body .stats-scroll th, body .stats-scroll td { white-space: nowrap !important; max-width: none !important; overflow: visible !important; word-break: keep-all; overflow-wrap: normal; }

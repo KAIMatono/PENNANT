@@ -1,7 +1,7 @@
 // ===== 年度獎項（兩聯盟 + 澤村賞） =====
 const AWARD_LEAGUES = [['中央聯盟', '央聯'], ['太平洋聯盟', '洋聯']];
 
-computeAwards = function () {
+function computeAwards() {
   const year = state.year;
   state.awards = state.awards || [];
   if (state.awards.some(a => a.year === year)) return;
@@ -73,7 +73,7 @@ computeAwards = function () {
   const ace = top(starters.filter(x => checks(x.p) >= 5), p => checks(p) * 1000 + pitScore(p));
   grant('澤村賞', ace, ace ? `${ace.p.stats.w} 勝・${ace.p.stats.so} 三振・防禦率 ${era(ace.p).toFixed(2)}（${checks(ace.p)}/6 項）` : '');
   state.awards.push({ year, list });
-};
+}
 
 function openAwards(year, tag) {
   const years = [...(state.awards || [])].reverse();

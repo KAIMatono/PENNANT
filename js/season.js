@@ -90,26 +90,6 @@ function rollLeagueEnvironment(year) {
   };
 }
 
-function generateSchedule() {
-  const days = [];
-  ['中央聯盟', '太平洋聯盟'].forEach(lg => {
-    const lTeams = state.teams.filter(t => t.league === lg);
-    const n = lTeams.length;
-    for (let d = 0; d < state.seasonGames; d++) {
-      if (!days[d]) days[d] = [];
-      const shift = d % (n - 1);
-      const arranged = [lTeams[0], ...lTeams.slice(1).slice(shift), ...lTeams.slice(1).slice(0, shift)];
-      for (let i = 0; i < Math.floor(n / 2); i++) {
-        const homeFirst = (d + i) % 2 === 0;
-        const home = homeFirst ? arranged[i] : arranged[n - 1 - i];
-        const away = homeFirst ? arranged[n - 1 - i] : arranged[i];
-        days[d].push({ homeId: home.id, awayId: away.id, played: false, homeScore: 0, awayScore: 0, league: lg });
-      }
-    }
-  });
-  state.schedule = days;
-  state.currentDay = 0;
-}
 
 function enterGameScreen() {
   document.getElementById('setup-screen').classList.add('hidden');
@@ -144,7 +124,6 @@ function pickRelieverByRole(team, preferredRole, excludeIds) {
   return team.players.find(p => p.type === 'PIT' && p.rosterTier === '1軍' && !excludeIds.has(p.id) && p.injuryDays === 0) || null;
 }
 
-const RUN_BOOST = 1.09; // 配合打擊調整提高得分，投手防禦率同步上升
 const HIT_ADJ = -0.03, HR_ADJ = 0.98; // 全聯盟打擊環境微調
 function simulateSingleGame(home, away, isPlayoff = false) {
   const env = state.leagueEnv || { runBase: 3.68, hitMod: -0.002, hrMod: 0.96, bbRate: 0.078 };
