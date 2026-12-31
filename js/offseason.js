@@ -1,7 +1,7 @@
 function setupOffseasonFANotice() {
   state.phase = PHASES.OFF_FA_NOTICE;
   const os = state.offseason;
-  os.releasedPool = []; os.userReleasedIds = []; os.retiredByTeam = {}; os.faPool = []; os.trainingPoints = {}; os.pendingTraining = {};
+  os.releasedPool = []; os.retireWishes = []; os.userReleasedIds = []; os.retiredByTeam = {}; os.faPool = []; os.trainingPoints = {}; os.pendingTraining = {};
   const declared = new Set(declaredFA());
   state.teams.forEach(t => {
     os.retiredByTeam[t.id] = [];
@@ -59,6 +59,7 @@ function processRetirementsAndAIReleases() {
     t.players.forEach(p => {
       const peak = GROWTH_PEAK_AGE[p.growth] || GROWTH_PEAK_AGE['普通'];
       if (p.age >= 33 && Math.random() < (p.age >= peak.retire ? 0.65 : (p.age >= peak.retire - 2 ? 0.18 : 0.01))) {
+        if (t.id === state.userTeamId) { os.retireWishes.push(p.id); keep.push(p); return; }
         updateTeamRecordsWithPlayer(t, p, state.year);
         os.retiredByTeam[t.id].push({ name: p.name, age: p.age, pos: p.pos });
       } else keep.push(p);
