@@ -143,7 +143,7 @@ function openPlayerModal(playerId) {
       </div>
       <div class="space-y-2">
         <div class="text-sm font-black text-white flex items-center gap-1.5"><span>📜</span><span>歷年成績與生涯統計</span></div>
-        ${(p.awards || []).length ? `<div class="flex flex-wrap gap-1.5">${p.awards.map(a => `<span class="text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded px-2 py-0.5">${a.year} ${a.name}</span>`).join('')}</div>` : ''}
+        ${awardChips(p.awards)}
         ${statsTableHtml}
       </div>
     </div>`;

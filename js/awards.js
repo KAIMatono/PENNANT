@@ -46,7 +46,8 @@ computeAwards = function () {
     title('新人王', all.filter(x => rookie(x.p) && (x.p.stats.pa >= games || x.p.stats.ipOuts >= games)), p => (p.type === 'BAT' ? batScore(p) : pitScore(p)), () => '');
 
     // 金手套與最佳九/十人：依主守位挑選
-    const posOf = x => posGroup(x.p.pos);
+    const slotOf = x => x.t.lineup.find(l => l.playerId === x.p.id)?.defPos;
+    const posOf = x => posGroup(slotOf(x) || x.p.pos);
     const regular = bats.filter(x => x.p.stats.g >= games * 0.5);
     const defense = p => p.field * 0.6 + p.catch * 0.4;
     const usedGlove = new Set(), usedBest = new Set();
@@ -58,7 +59,8 @@ computeAwards = function () {
     slots.forEach(([label, pos]) => grant(`${tag}最佳十人（${label}）`, pos
       ? pick(usedBest, regular.filter(x => posOf(x) === pos), batScore)
       : pick(usedBest, pits, pitScore)));
-    grant(`${tag}最佳十人（指定打擊）`, pick(usedBest, regular, batScore));
+    // 指定打擊：限實際擔任 DH、且沒拿金手套的人
+    grant(`${tag}最佳十人（指定打擊）`, pick(usedBest, regular.filter(x => slotOf(x) === 'DH' && !usedGlove.has(x.p.id)), batScore));
   });
 
   // 澤村賞：兩聯盟選一人。依日職七項標準換算成遊戲的出賽量（不含完投），至少達成 5 項
