@@ -12,12 +12,13 @@ getPosLevel = function (p, g) {
 };
 
 const trainRoleBase = canPitchRole;
-canPitchRole = (p, role) => !!p?.posLevel?.[role] || trainRoleBase(p, role);
+canPitchRole = (p, role) => (p?.type === 'PIT' && getPosLevel(p, role) >= 1) || trainRoleBase(p, role);
 const rolesBase = pitcherRoles;
 pitcherRoles = p => {
   const roles = rolesBase(p);
-  if (p.posLevel?.SP && !roles.includes('SP')) roles.push('SP');
-  if ((p.posLevel?.RP || p.posLevel?.CP) && !roles.includes('RP')) roles.push('RP');
+  // 半熟（天生或訓練）也顯示該顏色，排在主要適性後面
+  if (getPosLevel(p, 'SP') >= 1 && !roles.includes('SP')) roles.push('SP');
+  if ((getPosLevel(p, 'RP') >= 1 || getPosLevel(p, 'CP') >= 1) && !roles.includes('RP')) roles.push('RP');
   return roles;
 };
 
